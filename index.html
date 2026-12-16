@@ -691,7 +691,7 @@
         <div class="card-top">
           <div>
             <h2 class="card-title" style="font-size:16px;">1-Click Formatted Email Templates (Outlook Style)</h2>
-            <div style="color:var(--muted);font-size:12.5px;">Exact purple bold headings, bold text, and blue hyperlinked text. Type a first name and copy straight into Outlook.</div>
+            <div style="color:var(--muted);font-size:12.5px;">Type a student email and first name, then click Open in Outlook.</div>
           </div>
           <button class="btn" onclick="toggleEl('tplStudio')">Show / Hide</button>
         </div>
@@ -717,9 +717,7 @@
             <textarea id="tplRawInput" style="min-height:160px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;" oninput="syncCustomTemplate()"></textarea>
           </div>
           <div class="actions">
-            <button class="btn primary" onclick="createCurrentTemplateDraft()">Create Outlook Draft (.eml)</button>
-            <button class="btn" onclick="copyCurrentTemplate()">Copy Formatted Email</button>
-            <button class="btn" onclick="copyTemplateSubject()">Copy Subject</button>
+            <button class="btn primary" onclick="openCurrentTemplateInOutlook()">Open in Outlook</button>
             <button class="btn ghost" onclick="toggleEl('tplRawWrap')">Edit Text / Trim Sections</button>
           </div>
         </div>
@@ -1485,12 +1483,12 @@
       const m = String(text || '').match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
       return m ? m[0] : '';
     }
-    function createDraftCached(idx, toInputId) {
+    function openOutlookCached(idx, toInputId) {
       const item = DRAFT_CACHE[idx];
       if (!item) return;
       const toEl = toInputId ? document.getElementById(toInputId) : null;
       const toVal = toEl ? toEl.value.trim() : item.to;
-      downloadOutlookDraft(toVal, item.subject, item.body);
+      openInOutlook(toVal, item.subject, item.body);
     }
 
     function renderAll() {
@@ -1709,9 +1707,7 @@
           renderColeEmailBody(emailObj.body) +
         '</div>' +
         '<div class="actions">' +
-          '<button class="btn primary" onclick="createDraftCached(' + draftIdx + ', \'' + toInputId + '\')">Create Outlook Draft (.eml)</button>' +
-          '<button class="btn" onclick="copyCached(' + regCopy(emailObj.body) + ', \'rich\')">Copy Formatted Email</button>' +
-          '<button class="btn" onclick="copyCached(' + regCopy(emailObj.subject) + ', \'plain\', \'Email subject copied\')">Copy Subject</button>' +
+          '<button class="btn primary" onclick="openOutlookCached(' + draftIdx + ', \'' + toInputId + '\')">Open in Outlook</button>' +
           (item.smsScript ? '<button class="btn" onclick="copyCached(' + regCopy(item.smsScript) + ', \'plain\', \'SMS copied\')">Copy SMS</button>' : '') +
           (item.vmScript ? '<button class="btn" onclick="copyCached(' + regCopy(item.vmScript) + ', \'plain\', \'Voicemail script copied\')">Copy 15s VM</button>' : '') +
           (!done
@@ -1778,8 +1774,7 @@
               '</div>'
             : '<div class="script-box"><div class="script-label">Incoming Email Queued</div>' + esc(item.incoming.slice(0, 500)) + '</div>') +
           '<div class="actions">' +
-            (hasDraft ? '<button class="btn primary" onclick="createDraftCached(' + draftIdx + ', \'' + toInputId + '\')">Create Outlook Draft (.eml)</button>' : '') +
-            (hasDraft ? '<button class="btn" onclick="copyCached(' + regCopy(item.draft) + ', \'rich\')">Copy Formatted Email</button>' : '') +
+            (hasDraft ? '<button class="btn primary" onclick="openOutlookCached(' + draftIdx + ', \'' + toInputId + '\')">Open in Outlook</button>' : '') +
             (!done
               ? '<button class="btn success" onclick="markReply(' + item.row + ', \'SENT\')">Mark Sent</button>'
               : '<button class="btn" onclick="markReply(' + item.row + ', \'DRAFTED\')">Reopen</button>') +
@@ -2237,75 +2232,45 @@
       renderTemplatePreview();
     }
 
-    function copyCurrentTemplate() {
-      copyOutlookRich(getActiveTemplateText());
-    }
-
-    function copyTemplateSubject() {
-      const subjEl = document.getElementById('tplSubject');
-      const tpl = COLE_TEMPLATES[STATE.activeTemplateIdx] || COLE_TEMPLATES[0];
-      copyPlain(subjEl && subjEl.value.trim() ? subjEl.value.trim() : tpl.subject, 'Subject copied');
-    }
-
-    function createCurrentTemplateDraft() {
+    function openCurrentTemplateInOutlook() {
       const toEl = document.getElementById('tplToEmail');
       const subjEl = document.getElementById('tplSubject');
       const tpl = COLE_TEMPLATES[STATE.activeTemplateIdx] || COLE_TEMPLATES[0];
       const toVal = toEl ? toEl.value.trim() : '';
       const subjVal = subjEl && subjEl.value.trim() ? subjEl.value.trim() : tpl.subject;
-      downloadOutlookDraft(toVal, subjVal, getActiveTemplateText());
+      openInOutlook(toVal, subjVal, getActiveTemplateText());
     }
 
-    function utf8ToBase64(str) {
-      const bytes = new TextEncoder().encode(str);
-      let bin = '';
-      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-      return btoa(bin);
-    }
-
-    function encodeHeaderUtf8(val) {
-      const clean = sanitizeNoEmDashes(val).replace(/[\r\n]+/g, ' ').trim();
-      if (/^[\x20-\x7E]*$/.test(clean)) return clean;
-      return '=?UTF-8?B?' + utf8ToBase64(clean) + '?=';
+    function buildMailtoUrl(toEmail, subject, rawBody) {
+      const cleanTo = String(toEmail || '').replace(/[\r\n]+/g, '').trim();
+      const cleanSubj = sanitizeNoEmDashes(subject || 'GCU Follow-Up').replace(/[\r\n]+/g, ' ').trim();
+      const plainBody = stripMarkupToPlain(rawBody).replace(/\r?\n/g, '\r\n');
+      const fullUrl = 'mailto:' + encodeURIComponent(cleanTo).replace(/%40/g, '@') +
+        '?subject=' + encodeURIComponent(cleanSubj) +
+        '&body=' + encodeURIComponent(plainBody);
+      if (fullUrl.length <= 1900) {
+        return { url: fullUrl, bodyIncluded: true };
+      }
+      const shortUrl = 'mailto:' + encodeURIComponent(cleanTo).replace(/%40/g, '@') +
+        '?subject=' + encodeURIComponent(cleanSubj);
+      return { url: shortUrl, bodyIncluded: false };
     }
 
     /**
-     * Generates a standards-compliant Outlook draft (.eml with X-Unsent: 1) containing
-     * To, Subject, and the full purple/blue formatted HTML body. Opening the downloaded
-     * .eml file opens it straight in Outlook Compose with all colors and spacing intact.
+     * Opens the user's Outlook compose window directly with To, Subject, and Message pre-filled.
+     * No file downloads. If an email exceeds Windows' ~1900-char mailto URL limit, it opens Outlook
+     * with To + Subject pre-filled and puts the message on the clipboard ready for Ctrl+V.
      */
-    function buildOutlookEml(toEmail, subject, rawBody) {
-      const cleanTo = String(toEmail || '').replace(/[\r\n]+/g, ' ').trim();
-      const cleanSubj = encodeHeaderUtf8(subject || 'GCU Follow-Up');
-      const htmlDoc = renderColeEmailDoc(rawBody);
-      const b64 = utf8ToBase64(htmlDoc).replace(/.{1,76}/g, '$&\r\n').trim();
-      const headers = [
-        'X-Unsent: 1',
-        'To: ' + cleanTo,
-        'Subject: ' + cleanSubj,
-        'MIME-Version: 1.0',
-        'Content-Type: text/html; charset=UTF-8',
-        'Content-Transfer-Encoding: base64'
-      ];
-      return headers.join('\r\n') + '\r\n\r\n' + b64 + '\r\n';
-    }
-
-    function downloadOutlookDraft(toEmail, subject, rawBody) {
-      const eml = buildOutlookEml(toEmail, subject, rawBody);
-      const safeName = String(subject || 'GCU_Draft')
-        .replace(/[^a-zA-Z0-9]+/g, '_')
-        .replace(/^_+|_+$/g, '')
-        .slice(0, 50) || 'GCU_Draft';
-      const blob = new Blob([eml], { type: 'message/rfc822;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = safeName + '.eml';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      toast('Outlook draft (.eml) ready! Click the downloaded file to open in Outlook.');
+    function openInOutlook(toEmail, subject, rawBody) {
+      const built = buildMailtoUrl(toEmail, subject, rawBody);
+      if (!built.bodyIncluded) {
+        copyOutlookRich(rawBody);
+        window.location.href = built.url;
+        toast('Opened in Outlook! This email is long, so press Ctrl+V to paste the message.');
+        return;
+      }
+      window.location.href = built.url;
+      toast('Opening draft in Outlook...');
     }
 
     /**
