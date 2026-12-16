@@ -1,0 +1,2280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GCU Command Center</title>
+  <style>
+    :root {
+      --bg: #F6F5FA;
+      --surface: #FFFFFF;
+      --surface-soft: #FAF9FE;
+      --border: #E6E2F0;
+      --text: #1F1B2E;
+      --muted: #665E7D;
+      --purple: #522398;
+      --purple-dark: #3D1875;
+      --purple-soft: #EFE9FA;
+      --link: #467886;
+      --green: #0E9F6E;
+      --green-soft: #E6F7F1;
+      --amber: #D97706;
+      --amber-soft: #FEF3C7;
+      --red: #DC2626;
+      --red-soft: #FEE2E2;
+      --radius: 16px;
+      --shadow: 0 4px 18px rgba(31, 27, 46, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .shell {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 20px 18px 64px;
+    }
+
+    /* Header + Win the Day bar */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--purple), #7B3FE4);
+      color: #fff;
+      font-weight: 800;
+      font-size: 16px;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 4px 12px rgba(82, 35, 152, 0.28);
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: -0.02em;
+    }
+    .brand .sub {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .quick-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .qlink {
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--purple);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 999px;
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+    .qlink:hover {
+      border-color: var(--purple);
+      background: var(--purple-soft);
+    }
+
+    /* Win the Day card */
+    .finish-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .finish-left { flex: 1; min-width: 240px; }
+    .finish-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .finish-title span.score {
+      color: var(--purple);
+      font-weight: 800;
+    }
+    .progress-track {
+      height: 11px;
+      background: var(--purple-soft);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--purple), #8B5CF6);
+      border-radius: 999px;
+      transition: width 0.45s cubic-bezier(.22, 1, .36, 1), background 0.3s ease;
+    }
+    .progress-fill.done {
+      background: linear-gradient(90deg, var(--green), #34D399);
+    }
+    .finish-msg {
+      margin-top: 6px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    /* Navigation Tabs */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 14px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: #CFC7E4; }
+    .tab-btn.active {
+      background: var(--purple);
+      color: #fff;
+      border-color: var(--purple);
+      box-shadow: 0 4px 12px rgba(82, 35, 152, 0.22);
+    }
+    .badge {
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--purple-soft);
+      color: var(--purple);
+    }
+    .tab-btn.active .badge {
+      background: rgba(255,255,255,0.22);
+      color: #fff;
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* Filter / Mode toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .pill.active {
+      background: var(--purple-soft);
+      color: var(--purple);
+      border-color: var(--purple);
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+      transition: transform 0.15s ease, opacity 0.2s ease;
+    }
+    .card.focus-hero {
+      max-width: 720px;
+      margin: 12px auto 18px;
+      padding: 26px 26px;
+      border: 2px solid #D9CEF3;
+    }
+    .card.completed {
+      opacity: 0.62;
+      background: #FBFBFD;
+    }
+    .card-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .card-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin: 0;
+      letter-spacing: -0.01em;
+    }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .tag {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--purple-soft);
+      color: var(--purple);
+    }
+    .tag.urgent { background: var(--red-soft); color: var(--red); }
+    .tag.warn { background: var(--amber-soft); color: var(--amber); }
+    .tag.ok { background: var(--green-soft); color: var(--green); }
+    .tag.soft { background: #F1EFF7; color: var(--muted); }
+
+    .blocker-box {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 13.5px;
+      margin: 12px 0;
+    }
+    .blocker-box strong { color: var(--purple-dark); }
+
+    .script-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .script-box {
+      background: #FCFBFF;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 13px;
+      white-space: pre-wrap;
+    }
+    .script-label {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--purple);
+      margin-bottom: 5px;
+    }
+    .outlook-preview {
+      background: #FFFFFF;
+      border: 1px solid #DDD6EE;
+      border-left: 4px solid #7030A0;
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin: 12px 0;
+      font-family: Aptos, Calibri, Arial, sans-serif;
+      font-size: 15px;
+      color: #000000;
+      line-height: 1.45;
+    }
+    .outlook-preview p:first-child { margin-top: 0 !important; }
+    .outlook-preview a { color: #467886; text-decoration: underline; }
+    .tpl-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 10px 0 12px;
+    }
+    .tpl-pill {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--purple-dark);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .tpl-pill:hover { border-color: var(--purple); background: var(--purple-soft); }
+    .tpl-pill.active { background: var(--purple); color: #fff; border-color: var(--purple); }
+
+    /* Buttons */
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+      align-items: center;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 13px;
+      padding: 9px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.14s ease;
+    }
+    .btn:hover { background: var(--surface-soft); border-color: #C7BFE0; }
+    .btn.primary {
+      background: var(--purple);
+      color: #fff;
+      border-color: var(--purple);
+    }
+    .btn.primary:hover { background: var(--purple-dark); }
+    .btn.success {
+      background: var(--green);
+      color: #fff;
+      border-color: var(--green);
+    }
+    .btn.success:hover { filter: brightness(0.94); }
+    .btn.ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--muted);
+    }
+    .btn.ghost:hover { color: var(--text); background: #EFECF7; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Forms & Dropzone */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .field { margin-bottom: 10px; }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    input[type="text"], select, textarea {
+      width: 100%;
+      font: inherit;
+      font-size: 13.5px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+    }
+    textarea { min-height: 88px; resize: vertical; }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--purple);
+      box-shadow: 0 0 0 3px rgba(82, 35, 152, 0.12);
+    }
+
+    .dropzone {
+      border: 2px dashed #C7B9EB;
+      border-radius: 14px;
+      background: var(--surface-soft);
+      padding: 22px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .dropzone.dragover {
+      border-color: var(--purple);
+      background: var(--purple-soft);
+      transform: scale(1.01);
+    }
+    .dropzone strong { color: var(--purple); display: block; margin-bottom: 4px; }
+    .dropzone small { color: var(--muted); }
+
+    .file-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 8px;
+      background: #fff;
+      font-size: 13px;
+    }
+    .file-row .fname { font-weight: 700; word-break: break-word; }
+    .file-row .fmeta { font-size: 11.5px; color: var(--muted); }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+    .empty-state h3 { margin: 0 0 6px; font-size: 18px; }
+    .empty-state p { margin: 0; color: var(--muted); font-size: 14px; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1F1B2E;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 999;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .demo-banner {
+      background: var(--amber-soft);
+      color: #92400E;
+      border: 1px solid #FDE68A;
+      border-radius: 12px;
+      padding: 9px 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 14px;
+      display: none;
+    }
+
+    canvas#confetti {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 998;
+    }
+
+    .auth-overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at top, #F5F0FA 0%, #F7F7FA 55%, #EEEBF5 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 2000;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 430px;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 26px;
+      box-shadow: 0 20px 50px rgba(82, 35, 152, 0.12);
+    }
+    .auth-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .auth-head h2 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .auth-head p {
+      margin: 2px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .auth-err {
+      background: var(--red-soft);
+      color: var(--red);
+      border: 1px solid #FECACA;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      display: none;
+    }
+    .auth-note {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 12px;
+      line-height: 1.45;
+    }
+    .auth-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+      margin: 10px 0 14px;
+      cursor: pointer;
+    }
+    .auth-check input { width: auto; }
+    .auth-details {
+      margin-top: 12px;
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+    .auth-details summary {
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--purple);
+      user-select: none;
+    }
+    .shell.locked { display: none; }
+  </style>
+</head>
+<body>
+  <canvas id="confetti"></canvas>
+  <div id="authOverlay" class="auth-overlay">
+    <div class="auth-card">
+      <div class="auth-head">
+        <div class="logo">GCU</div>
+        <div>
+          <h2>GCU Command Center</h2>
+          <p id="authSubtitle">Enter your password to unlock your desk.</p>
+        </div>
+      </div>
+
+      <div id="authError" class="auth-err"></div>
+
+      <form onsubmit="handleUnlock(event)">
+        <div class="field">
+          <label for="authPassword">Password</label>
+          <input id="authPassword" type="password" autocomplete="current-password" placeholder="Enter password" required autofocus />
+        </div>
+
+        <label class="auth-check">
+          <input id="authRemember" type="checkbox" checked />
+          <span>Remember on this computer</span>
+        </label>
+
+        <button class="btn primary" id="btnUnlock" type="submit" style="width:100%;padding:11px 16px;font-size:14px;">Unlock Desk</button>
+
+        <details id="apiDetails" class="auth-details">
+          <summary>Live Google Sheet Sync (1-time setup)</summary>
+          <div class="field" style="margin-top:10px;">
+            <label for="authApiUrl">Apps Script Web App URL (ends in /exec)</label>
+            <input id="authApiUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+          </div>
+          <div class="auth-note" style="margin-top:0;">
+            Paste your deployed Google Apps Script URL once per browser to sync live queues. Leave blank to unlock Formatted Email Templates and Demo Preview mode with your password.
+          </div>
+        </details>
+      </form>
+
+      <div class="auth-note">
+        Zero student data is stored in this webpage. When Live Sync is connected, your password is verified directly by your private Google Apps Script before loading any sheet rows.
+      </div>
+    </div>
+  </div>
+  <div id="appShell" class="shell locked">
+    <div id="demoBanner" class="demo-banner">
+      Templates & Preview Mode (zero live student data). Click "Sync Settings" in the top bar anytime to connect your password-protected Google Apps Script /exec URL.
+    </div>
+
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">GCU</div>
+        <div>
+          <h1>GCU Command Center</h1>
+          <div class="sub" id="syncStamp">Loading your desk...</div>
+        </div>
+      </div>
+      <div class="quick-links">
+        <a class="qlink" id="linkTracker" href="#" target="_blank">Enrollment Tracker</a>
+        <a class="qlink" id="linkDesk" href="#" target="_blank">Agent Desk Sheet</a>
+        <a class="qlink" id="linkRadar" href="#" target="_blank">NCEP Radar</a>
+        <a class="qlink" id="linkCalendly" href="#" target="_blank">Calendly</a>
+        <button class="qlink" onclick="loadAll(true)">Refresh</button>
+        <button class="qlink" onclick="openSyncSettings()">Sync Settings</button>
+        <button class="qlink" onclick="lockApp()">Lock</button>
+      </div>
+    </header>
+
+    <section class="finish-card">
+      <div class="finish-left">
+        <div class="finish-title">
+          <span>Today's Finish Line</span>
+          <span class="score" id="finishScore">0 / 0 cleared</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="finishBar"></div>
+        </div>
+        <div class="finish-msg" id="finishMsg">Knock out today's priority calls and replies to clear the board.</div>
+      </div>
+      <div>
+        <button class="btn primary" id="focusToggleBtn" onclick="toggleFocusMode()">Focus Mode: ON</button>
+      </div>
+    </section>
+
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="chase" onclick="switchTab('chase')">
+        Today's Chase <span class="badge" id="badgeChase">0</span>
+      </button>
+      <button class="tab-btn" data-tab="replies" onclick="switchTab('replies')">
+        Inbox Replies <span class="badge" id="badgeReplies">0</span>
+      </button>
+      <button class="tab-btn" data-tab="lopes" onclick="switchTab('lopes')">
+        Lopes &amp; Evals <span class="badge" id="badgeLopes">0</span>
+      </button>
+      <button class="tab-btn" data-tab="partners" onclick="switchTab('partners')">
+        Partners &amp; Kirk <span class="badge" id="badgePartners">0</span>
+      </button>
+    </nav>
+
+    <!-- TAB 1: CHASE -->
+    <section id="panel-chase" class="panel active">
+      <div class="toolbar">
+        <div class="pills" id="chaseFilters">
+          <button class="pill active" onclick="setChaseFilter('open', this)">Open</button>
+          <button class="pill" onclick="setChaseFilter('urgent', this)">Tier 1 Urgent</button>
+          <button class="pill" onclick="setChaseFilter('Completer', this)">Completer</button>
+          <button class="pill" onclick="setChaseFilter('CEP', this)">CEP</button>
+          <button class="pill" onclick="setChaseFilter('done', this)">Cleared Today</button>
+        </div>
+      </div>
+      <div id="chaseContainer"></div>
+    </section>
+
+    <!-- TAB 2: REPLIES -->
+    <section id="panel-replies" class="panel">
+      <div class="card">
+        <div class="card-top">
+          <div>
+            <h2 class="card-title" style="font-size:16px;">1-Click Formatted Email Templates (Outlook Style)</h2>
+            <div style="color:var(--muted);font-size:12.5px;">Exact purple bold headings, bold text, and blue hyperlinked text. Type a first name and copy straight into Outlook.</div>
+          </div>
+          <button class="btn" onclick="toggleEl('tplStudio')">Show / Hide</button>
+        </div>
+        <div id="tplStudio" style="margin-top:8px;">
+          <div class="tpl-pills" id="tplPills"></div>
+          <div class="grid-2" style="gap:10px;margin-bottom:8px;">
+            <div class="field" style="margin-bottom:0;">
+              <label>Student First Name (auto-fills {Name})</label>
+              <input type="text" id="tplFirstName" placeholder="e.g. Sarah" oninput="renderTemplatePreview()" />
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label>Suggested Outlook Subject</label>
+              <input type="text" id="tplSubject" readonly />
+            </div>
+          </div>
+          <div id="tplPreview" class="outlook-preview"></div>
+          <div id="tplRawWrap" style="display:none;margin-top:10px;">
+            <label style="display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px;">Edit Draft Markup (# Purple Heading, **Bold**, [Link Text](url))</label>
+            <textarea id="tplRawInput" style="min-height:160px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;" oninput="syncCustomTemplate()"></textarea>
+          </div>
+          <div class="actions">
+            <button class="btn primary" onclick="copyCurrentTemplate()">Copy Formatted Email for Outlook</button>
+            <button class="btn" onclick="copyTemplateSubject()">Copy Subject</button>
+            <button class="btn ghost" onclick="toggleEl('tplRawWrap')">Edit Text / Trim Sections</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-top">
+          <div>
+            <h2 class="card-title" style="font-size:16px;">Queue an Incoming Email for Drafting</h2>
+            <div class="sub" style="color:var(--muted);font-size:12.5px;">Paste a message from Outlook here; Inbox Drafter writes your purple/blue reply right below.</div>
+          </div>
+          <button class="btn" onclick="toggleEl('newReplyForm')">+ Paste Email</button>
+        </div>
+        <div id="newReplyForm" style="display:none;margin-top:12px;">
+          <div class="grid-2">
+            <div class="field">
+              <label>Audience</label>
+              <select id="replyAudience">
+                <option value="Student">Student</option>
+                <option value="Partner">Partner College</option>
+                <option value="GCU">Internal GCU</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Subject / Topic</label>
+              <input type="text" id="replySubject" placeholder="e.g. Question about first payment / stats credit" />
+            </div>
+          </div>
+          <div class="field">
+            <label>Paste Email Text</label>
+            <textarea id="replyIncoming" placeholder="Paste the incoming email here..."></textarea>
+          </div>
+          <button class="btn primary" id="btnAddReply" onclick="submitNewReply()">Send to Reply Queue</button>
+        </div>
+      </div>
+      <div id="repliesContainer"></div>
+    </section>
+
+    <!-- TAB 3: LOPES & EVALS -->
+    <section id="panel-lopes" class="panel">
+      <div class="grid-2">
+        <div class="card" style="margin-bottom:0;">
+          <h2 class="card-title" style="font-size:16px;margin-bottom:4px;">Drop Student Transcripts or Returned EVL/SCH</h2>
+          <div style="font-size:12.5px;color:var(--muted);margin-bottom:12px;">Uploads straight into Google Drive &rarr; <strong>Lopes Intake</strong> and logs the request automatically.</div>
+          <div class="grid-2" style="gap:8px;margin-bottom:10px;">
+            <div class="field" style="margin-bottom:0;">
+              <label>Student Name (First Last)</label>
+              <input type="text" id="lopesStudent" placeholder="e.g. Jordan Taylor" />
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label>Program</label>
+              <select id="lopesProgram">
+                <option value="Completer">RN-to-BSN Completer</option>
+                <option value="CEP">CEP Concurrent</option>
+              </select>
+            </div>
+          </div>
+          <div id="dropzone" class="dropzone" onclick="document.getElementById('lopesFileInput').click()">
+            <strong>Drop PDFs or phone JPGs here (or click to pick)</strong>
+            <small>Accepts unofficial transcripts and returned Lopes EVL / SCH files</small>
+            <input type="file" id="lopesFileInput" multiple accept=".pdf,.jpg,.jpeg,.png,.heic,.doc,.docx" style="display:none;" onchange="handleSelectedFiles(this.files)" />
+          </div>
+          <div id="uploadStatus" style="margin-top:10px;font-size:13px;color:var(--purple);font-weight:600;"></div>
+        </div>
+
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-top" style="margin-bottom:8px;">
+            <div>
+              <h2 class="card-title" style="font-size:16px;">Lopes Ready (Download Renamed PDFs)</h2>
+              <div style="font-size:12.5px;color:var(--muted);">Latest clean upload-ready files processed by your Mac.</div>
+            </div>
+            <a class="qlink" id="linkLopesReady" href="#" target="_blank">Open Folder</a>
+          </div>
+          <div id="lopesReadyList"></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px;">
+        <div class="card-top">
+          <div>
+            <h2 class="card-title" style="font-size:16px;">Quick Credit &amp; Schedule Request</h2>
+            <div style="font-size:12.5px;color:var(--muted);">Ask Eval &amp; Schedule Desk for an 84/87/90 class count, Study.com savings, and Monday 5-week schedule.</div>
+          </div>
+          <button class="btn" onclick="toggleEl('newEvalForm')">+ New Request</button>
+        </div>
+        <div id="newEvalForm" style="display:none;margin-top:12px;">
+          <div class="grid-2">
+            <div class="field">
+              <label>Program</label>
+              <select id="evalProgram">
+                <option value="Completer">Completer</option>
+                <option value="CEP">CEP</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Transfer Credits (Sem or Qtr)</label>
+              <input type="text" id="evalCredits" placeholder="e.g. 128 qtr credits, AA degree, has Stats" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label>Target Start Month</label>
+              <input type="text" id="evalStart" placeholder="e.g. January 2027" />
+            </div>
+            <div class="field">
+              <label>Missing Prereqs / Notes</label>
+              <input type="text" id="evalNotes" placeholder="e.g. Needs Patho, wants Study.com options" />
+            </div>
+          </div>
+          <button class="btn primary" id="btnAddEval" onclick="submitNewEval()">Add Eval Request</button>
+        </div>
+      </div>
+
+      <div id="evalsContainer"></div>
+    </section>
+
+    <!-- TAB 4: PARTNERS & KIRK -->
+    <section id="panel-partners" class="panel">
+      <div id="kpiContainer"></div>
+      <div class="toolbar">
+        <div class="pills">
+          <button class="pill active" onclick="setPartnerFilter('all', this)">All Targets</button>
+          <button class="pill" onclick="setPartnerFilter('priority', this)">Protect &amp; Watchlist</button>
+          <button class="pill" onclick="setPartnerFilter('OR', this)">Oregon</button>
+          <button class="pill" onclick="setPartnerFilter('WA', this)">Washington</button>
+        </div>
+      </div>
+      <div id="partnersContainer"></div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast">Copied</div>
+
+  <script>
+    const STATE = {
+      data: null,
+      tab: 'chase',
+      focusMode: true,
+      focusIndex: 0,
+      chaseFilter: 'open',
+      partnerFilter: 'all',
+      celebrated: false,
+      activeTemplateIdx: 0,
+      customTemplateBody: null
+    };
+
+    const COLE_TEMPLATES = [
+      {
+        label: 'BSN Enrollment Steps',
+        subject: 'GCU: BSN Enrollment Steps',
+        body: [
+          '{Name},',
+          '',
+          'Here are the steps to enroll:',
+          '',
+          '# Submit your [2026-27 FAFSA](https://studentaid.gov/h/apply-for-aid/fafsa)',
+          '- Make sure to add Grand Canyon University in AZ with school code: **001074** and indicate that you are an undergraduate student.',
+          '- If you want to use Student Loans, make sure to complete: **[Master Promissory Note](https://studentaid.gov/mpn/)** and **[Entrance Counseling](https://studentaid.gov/entrance-counseling/)**.',
+          '- You cannot use Financial Aid if your name on the FAFSA doesn\'t match your name with GCU. To change your GCU name, send 2 forms of ID to me via email. To change your FAFSA name click **[here](https://studentaid.gov/help/incorrect-personal-info)**',
+          '',
+          '# Update your Payment Method: [Finance Hub](https://payment.gcu.edu/paymentform/index)',
+          '- Select: **+ Add a New Payment Method** (bottom left corner of the page)',
+          '- Make sure the card you add is not expiring soon or you\'ll have to repeat these steps.',
+          '',
+          '# Authorization to Charge Form: [E Docs](https://portaledocs.gcu.edu/)',
+          '- Select: **Option One…** | **Continuous Payment** | **Per Course**',
+          '- **Specific Memorandum of Understanding:** Are you getting tuition reimbursement from your Employer? Yes: select the box for RN to BSN | No: skip this section',
+          '- **Card Information:** Enter everything, but before you submit, double check the **LAST FOUR DIGITS** from your card match the Finance Hub (sometimes your device will autofill the first four digits or the whole card number)',
+          '',
+          '# Tuition Deferral Document: [E Docs](https://portaledocs.gcu.edu/) (If you are getting Tuition Reimbursement only)',
+          '- Enter your employer\'s tuition reimbursement policy information.',
+          '- Your tuition charges will be deferred by 45 days after your start date. The Learning Management System fee is not deferrable and will be charged at registration.',
+          '',
+          '# Scholarship Form: [E Docs](https://portaledocs.gcu.edu/)',
+          '- Submit to save on your tuition',
+          '',
+          '# GCU\'s BSN: [Application](https://apply.gcu.edu/Account/Login?molid=B649)',
+          '- **Login:** using a GCU Student Portal account.',
+          '- **General Information:** Update any old information or just click Save & Continue to keep pre-filled information that is correct.',
+          '- **Program Questions:** Select Yes to having an Unencumbered and Unrestricted RN license then enter details.',
+          '- **High School:** Select Yes to self-certify your High School transcript.',
+          '- **College:** Add all the colleges you have attended. Request all official transcripts immediately after submitting your application.',
+          '- **Signature:** Select Yes and sign electronically so you don\'t have to pay for your officials from the listed schools.',
+          '- **Forms:** Click the checkbox in the bottom left corner, then click Save & Continue. (Enrollment Agreement looks like you can digitally sign, but you cannot)',
+          '',
+          '# Practicum:',
+          '- You will be assigned a Field Experience Counselor once you have started your RN to BSN classes who will reach out to you. You can view their contact information on the left-hand side of your GCU Student Portal.',
+          '- **[RN to BSN Practicum FAQs](https://devrow-hosting.s3.us-east-2.amazonaws.com/ssc/conhcp/26CON0037-Updated+OFE+Resources_FAQ.pdf)**',
+          '- **[Preceptor Step by Step Guide](https://devrow-hosting.s3.us-east-2.amazonaws.com/ssc/conhcp/26CON0037_OFE+Resources_GUIDE.pdf)**',
+          '',
+          'If you have any questions, schedule a time with me here to complete these steps together over the phone: **[Calendly](https://www.calendly.com/gcucoleparker/)**',
+          '',
+          'Please reply to let me know when these steps have been completed!'
+        ].join('\n')
+      },
+      {
+        label: 'CEP Application',
+        subject: 'GCU Application Instructions',
+        body: [
+          'Hi {Name},',
+          '',
+          '# Concurrent Enrollment: [Application Link](https://apply.gcu.edu/Account/Login?molid=B649)',
+          '- **Login:** Create a new application',
+          '- **Program Selection:** I am applying to GCU as a Non-Degree Seeking Student, then select **Concurrent Enrollment Program: Nursing**',
+          '- **Program Questions:** Select **In Progress** to having an unencumbered and unrestricted RN license.',
+          '- **College:** Do not add any schools here (you will add them when you re-apply to GCU as a full-time RN to BSN student)',
+          '- **Forms:** Click the checkbox in the bottom left corner, then click Save & Continue. (Enrollment Agreement cannot be signed)',
+          '- **Application Submitted:** After your application is processed by our team, your next step is to complete forms in your [GCU Student Portal](https://gcuportal.gcu.edu//)',
+          '',
+          'Thanks,'
+        ].join('\n')
+      },
+      {
+        label: 'CEP Portal Forms (A/B)',
+        subject: 'GCU: Enrollment Forms',
+        body: [
+          'Hi {Name},',
+          '',
+          'Once your application is processed, you will receive an email from GCU\'s IT regarding accessing your [GCU Student Portal](https://gcuportal.gcu.edu//).',
+          '',
+          'After you get logged in, please follow the instructions below to get registered for class:',
+          '',
+          '# 1. Add your Payment Method: [Finance Hub](https://payment.gcu.edu/paymentform/index)',
+          '- Select: **+ Add a New Payment Method** (bottom left corner of the page)',
+          '- Make sure the card you add is not expiring soon or you\'ll have to repeat these steps.',
+          '',
+          '# 2. Authorization to Charge Form: [E Docs](https://portaledocs.gcu.edu/) (Choose A or B)',
+          '- **A. Per Course ($880 7-10 days before the start date):** Select: **Option One…** | **Continuous Payment** | **Per Course**',
+          '- **B. Monthly ($300 to register, then $300 charged on the 15th of each month):** Select: **Option Two** | **Once per month…** | enter **300** | select the month after your start date',
+          '- For both: **SKIP** the Specific Memorandum of Understanding (for RNs only)',
+          '- For both: Enter card information and double check that the digits are the **LAST FOUR** from your card (sometimes your device will autofill the first four digits)',
+          '- **Note:** The last four digits of the card number from your Finance Hub and the Authorization to Charge Form must match! GCU values security: if you are not the card holder, I will send you the completed form to have the card holder sign with a wet signature.',
+          '',
+          '# 3. Student Information Release Form: [E Docs](https://portaledocs.gcu.edu/)',
+          '- Select: **I wish to grant…** | **Organization** | **Other:** | type: **Concurrent BSN** | **All**',
+          '- Enter your partner college nursing contact info (skip any field without an asterisk*).',
+          '',
+          'Please reply to this email to let me know once you have completed these forms!',
+          '',
+          'Thanks,'
+        ].join('\n')
+      },
+      {
+        label: 'First Day of Class',
+        subject: 'GCU: First Day of Class',
+        body: [
+          '{Name},',
+          '',
+          'Happy Monday and first day of class!',
+          '',
+          'Here are some things to keep in mind when you start classes:',
+          '',
+          '# Accessing Class:',
+          '- Your classes are always opened by your professor, typically on the first day, Monday. Once a class is opened, you will see it listed on the left side of your [GCU Student Portal](https://gcuportal.gcu.edu//) under **My Courses**',
+          '- You can view all the classes you are scheduled for in the Class Schedule / Grades app in your [GCU Student Portal](https://gcuportal.gcu.edu//).',
+          '',
+          '# Drop/Refund policy:',
+          '- If you need to drop a class from your schedule, do not post into the class or message your professor through Halo. Contact your Student Services Counselor (SSC).',
+          '- SSC contact information is listed on left side of [GCU Student Portal](https://gcuportal.gcu.edu//) under **My Counselors**',
+          '- **Dropping before posting:** 100% of tuition refunded | **During first week:** 75% | **After the first week:** No refund and could potentially affect your GPA.',
+          '',
+          '# Participation/Attendance:',
+          '- Make sure you are actively participating in your class discussion forums. Your grade comes from DQs, Assignments, and Participation.',
+          '- You must follow your professor\'s instructions, but the University standard/minimum is **2 posts per day, on 3 separate days of the week = 6 posts total**.',
+          '  - **Pro Tip:** It\'s easier to see if you responded to 6 classmates if you are only checking one of the DQs; you don\'t have to post responses on both DQ 1 and 2.',
+          '  - **Another Pro Tip:** If you are working nights, you can get two days of participation by posting just before midnight and right after (Make sure it\'s midnight AZ time).',
+          '',
+          '# Creating a Rhythm:',
+          '- Start your week by looking at your upcoming assignments. **Each day late deducts 10% from your grade.**',
+          '- Here is a schedule that worked for me, and could work well for you too:',
+          '  - **Monday:** Post DQ 1 and respond to two of your classmates, begin working on your weekly assignment.',
+          '  - **Tuesday:** Post DQ 2 (DQs COMPLETE) and respond to two of your classmates and continue working on the assignment.',
+          '  - **Wednesday:** Respond to two of your classmates (PARTICIPATION COMPLETE) and continue working on or submit the assignment.',
+          '  - **Thursday to Sunday:** Make sure you have submitted all assignments, DQs, and responses, then relax or plan for upcoming weeks/topics.',
+          '- Assignments are due at **midnight AZ time**, displayed in Halo as "GCU Time".',
+          '- **[Halo tutorial playlist](https://www.youtube.com/watch?v=x3xN7EDjgmk&list=PLIP5_iaUyziWSVtqW24nLte2zvyzK6H98)** (helpful to watch before starting class)',
+          '',
+          '# Questions:',
+          'Reach out to me if any issues arise. I am here to help!',
+          '',
+          'You got this!'
+        ].join('\n')
+      },
+      {
+        label: 'Study.com Options',
+        subject: 'GCU: Enrollment Steps & Study.com',
+        body: [
+          '{Name},',
+          '',
+          '# Study.com:',
+          'For a bachelor\'s degree, you must meet many credit requirements: **120 total credits**, **36 upper division**, completion/transfer of major/core classes, and a minimum residency requirement of **30 credits**. With GCU\'s BSN, Study.com can be a great resource to save students time and money on the path to graduation.',
+          '',
+          '- **Upper Division Elective Options:** Health 303: Organization & Management, Health 307: Delivery Systems, Health 310: Human Resource Management',
+          '- **How it Works:** ~$235 Monthly Membership | Multiple classes per month | Once complete, request official transcripts be sent to GCU and cancel membership',
+          '- **Transferability:** Check **[GCU Transfer Search](https://transfersearch.gcu.edu/SSTP/#/course-search)** & Study.com\'s Transfer List (double check before starting, or ask me)',
+          '- **Potential Discounts:** Code: **COLLEGE20** | Or try creating an account without entering your card information then wait for Study.com to send a discount code to you via email.',
+          '',
+          'These courses are not required. GCU will automatically schedule you for the exact classes you need to complete your degree. If you want to take Study.com courses, please let me and your Student Services Counselor know ASAP.',
+          '',
+          'I am here to help if you have any questions!'
+        ].join('\n')
+      },
+      {
+        label: 'ATC Fix (Monthly)',
+        subject: 'GCU: Authorization to Charge Update',
+        body: [
+          'Hi {Name},',
+          '',
+          'You selected a one-time payment rather than the monthly option. Please update your **[Authorization to Charge Form](https://portaledocs.gcu.edu/)** using these steps:',
+          '- Select: **Option Two** | **Once per month…** | select: **300** | select the month after your start date',
+          '- **SKIP** the Specific Memorandum of Understanding (for RNs only)',
+          '- Enter card information and double check that the digits are the **LAST FOUR** from your card (sometimes your device will autofill the first four digits)',
+          '',
+          'Please let me know once this has been resubmitted. Thanks!'
+        ].join('\n')
+      },
+      {
+        label: 'Official Transcripts',
+        subject: 'GCU: Transcripts Needed',
+        body: [
+          'Hi {Name},',
+          '',
+          'As an individual counselor, I cannot receive official transcripts. They should be requested directly from your school(s) to be sent to Grand Canyon University.',
+          '',
+          '- If the transcripts need to be sent via email, enter **schooltranscripts@gcu.edu**.',
+          '- Unofficial transcripts sent to me are totally fine for your initial evaluation.',
+          '',
+          'Please let me know once you have requested them (or forward me the confirmation email)!',
+          '',
+          'Thanks,'
+        ].join('\n')
+      },
+      {
+        label: 'Post-NCLEX Re-Enroll',
+        subject: 'GCU: Finishing your RN to BSN',
+        body: [
+          'Hi {Name},',
+          '',
+          'Congrats on passing your NCLEX!',
+          '',
+          'To graduate as quickly as possible, we can get your full-time RN to BSN scheduled for the next Monday start date right after your concurrent class wraps up.',
+          '',
+          'To get re-enrolled for your remaining classes, grab a quick time on my calendar here: **[Calendly](https://www.calendly.com/gcucoleparker/)**',
+          '',
+          'Thanks,'
+        ].join('\n')
+      }
+    ];
+
+    const IS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
+
+    const AUTH_CONFIG = {
+      // Optional: set a SHA-256 hex digest here to enforce one fixed password in offline/template mode.
+      // When empty and no Apps Script URL is set, the first password you enter locks this browser.
+      SITE_PASS_SHA256: '',
+      // Optional: set an Apps Script /exec URL here if you want it prefilled (still requires server password).
+      DEFAULT_API_URL: ''
+    };
+
+    const AUTH = {
+      password: '',
+      apiUrl: '',
+      unlocked: false,
+      mode: 'demo' // 'gas' | 'api' | 'demo'
+    };
+
+    function getStore(remember) {
+      return remember ? window.localStorage : window.sessionStorage;
+    }
+
+    function loadSavedAuth() {
+      const savedUrl = localStorage.getItem('gcu_cc_api_url') || AUTH_CONFIG.DEFAULT_API_URL || '';
+      const savedPass = sessionStorage.getItem('gcu_cc_pass') || localStorage.getItem('gcu_cc_pass') || '';
+      AUTH.apiUrl = savedUrl.trim();
+      AUTH.password = savedPass;
+      const urlInput = document.getElementById('authApiUrl');
+      if (urlInput && AUTH.apiUrl) urlInput.value = AUTH.apiUrl;
+      const details = document.getElementById('apiDetails');
+      if (details && !AUTH.apiUrl) details.open = false;
+    }
+
+    async function sha256Hex(str) {
+      if (window.crypto && window.crypto.subtle) {
+        const buf = new TextEncoder().encode(str);
+        const digest = await window.crypto.subtle.digest('SHA-256', buf);
+        return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+      // Fallback hash only if opened over non-secure context without crypto.subtle
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return 'fnv_' + (h >>> 0).toString(16);
+    }
+
+    function showAuthError(msg) {
+      const el = document.getElementById('authError');
+      if (!el) return;
+      if (!msg) {
+        el.style.display = 'none';
+        el.textContent = '';
+        return;
+      }
+      el.textContent = msg;
+      el.style.display = 'block';
+    }
+
+    function showLockScreen(msg) {
+      AUTH.unlocked = false;
+      const shell = document.getElementById('appShell');
+      const overlay = document.getElementById('authOverlay');
+      if (shell) shell.classList.add('locked');
+      if (overlay) overlay.style.display = 'flex';
+      showAuthError(msg || '');
+      const passEl = document.getElementById('authPassword');
+      if (passEl) {
+        passEl.value = '';
+        setTimeout(() => passEl.focus(), 50);
+      }
+    }
+
+    function showUnlockedShell() {
+      AUTH.unlocked = true;
+      const shell = document.getElementById('appShell');
+      const overlay = document.getElementById('authOverlay');
+      if (overlay) overlay.style.display = 'none';
+      if (shell) shell.classList.remove('locked');
+    }
+
+    function lockApp() {
+      AUTH.password = '';
+      AUTH.unlocked = false;
+      sessionStorage.removeItem('gcu_cc_pass');
+      localStorage.removeItem('gcu_cc_pass');
+      STATE.data = null;
+      showLockScreen('');
+      toast('Locked');
+    }
+
+    function openSyncSettings() {
+      const urlInput = document.getElementById('authApiUrl');
+      if (urlInput) urlInput.value = AUTH.apiUrl || '';
+      const details = document.getElementById('apiDetails');
+      if (details) details.open = true;
+      showLockScreen('');
+    }
+
+    async function apiCall(action, payload) {
+      const body = Object.assign({ password: AUTH.password, action: action }, payload || {});
+      const resp = await fetch(AUTH.apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(body),
+        redirect: 'follow'
+      });
+      const text = await resp.text();
+      let json;
+      try {
+        json = JSON.parse(text);
+      } catch (e) {
+        throw new Error('Could not read response from Apps Script URL. Check that it ends in /exec and is deployed as Anyone.');
+      }
+      if (!json.ok) {
+        throw new Error(json.error || 'Request rejected');
+      }
+      return json.data;
+    }
+
+    async function handleUnlock(e) {
+      if (e) e.preventDefault();
+      showAuthError('');
+      const pass = (document.getElementById('authPassword').value || '').trim();
+      const apiUrl = (document.getElementById('authApiUrl').value || '').trim();
+      const remember = document.getElementById('authRemember').checked;
+      if (!pass) return showAuthError('Enter a password first.');
+
+      const btn = document.getElementById('btnUnlock');
+      btn.disabled = true;
+      btn.textContent = apiUrl ? 'Verifying with Google...' : 'Unlocking...';
+
+      try {
+        if (apiUrl) {
+          AUTH.apiUrl = apiUrl;
+          AUTH.password = pass;
+          const data = await apiCall('getDashboardData');
+          localStorage.setItem('gcu_cc_api_url', apiUrl);
+          sessionStorage.removeItem('gcu_cc_pass');
+          localStorage.removeItem('gcu_cc_pass');
+          getStore(remember).setItem('gcu_cc_pass', pass);
+          AUTH.mode = 'api';
+          document.getElementById('demoBanner').style.display = 'none';
+          STATE.data = data;
+          showUnlockedShell();
+          renderAll();
+          toast('Unlocked and synced');
+        } else {
+          const digest = await sha256Hex(pass);
+          const expected = AUTH_CONFIG.SITE_PASS_SHA256 || localStorage.getItem('gcu_cc_local_hash') || '';
+          if (expected && digest !== expected) {
+            throw new Error('Wrong password. Try again or enter your Apps Script URL.');
+          }
+          if (!expected) {
+            localStorage.setItem('gcu_cc_local_hash', digest);
+          }
+          AUTH.apiUrl = '';
+          AUTH.password = pass;
+          AUTH.mode = 'demo';
+          sessionStorage.removeItem('gcu_cc_pass');
+          localStorage.removeItem('gcu_cc_pass');
+          getStore(remember).setItem('gcu_cc_pass', pass);
+          document.getElementById('demoBanner').style.display = 'block';
+          STATE.data = JSON.parse(JSON.stringify(DEMO_DATA));
+          showUnlockedShell();
+          renderAll();
+          toast('Unlocked (Templates & Preview Mode)');
+        }
+      } catch (err) {
+        showAuthError(err && err.message ? err.message : String(err));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Unlock Desk';
+      }
+    }
+
+
+    const DEMO_DATA = {
+      loadedAt: 'Demo Mode • Local Preview',
+      links: {
+        agentDesk: '#',
+        enrollmentTracker: '#',
+        ncepRadar: '#',
+        lopesIntake: '#',
+        lopesReady: '#',
+        gcuDrive: '#',
+        calendly: 'https://www.calendly.com/gcucoleparker/'
+      },
+      chase: [
+        {
+          row: 2,
+          priority: '1 - Tier 1 Critical',
+          track: 'Completer',
+          student: 'Sample Student A (Demo)',
+          startWindow: 'Next Monday Start',
+          blockers: 'Official Transcripts (2 schools); MOU-BSN',
+          channel: 'Call + 15s VM (then SMS)',
+          vmScript: 'Hi Alex, this is Cole Parker with Grand Canyon University calling about your upcoming start. Official transcripts and the MOU are the last two pieces holding up your spot. Call or text me at 541-555-0199 whenever you have a minute. Thanks!',
+          smsScript: 'Hi Alex, quick check-in from Cole at GCU. Your start is right around the corner and we just need transcripts + MOU to lock your spot. Text me back or grab a quick slot: https://www.calendly.com/gcucoleparker/',
+          emailSubject: 'GCU: Last Steps for Your Upcoming BSN Start',
+          emailScript: [
+            'Hi Alex,',
+            '',
+            'Quick follow-up on your **Next Monday Start**! We are almost across the finish line. Here are the last two items needed to lock in your spot:',
+            '',
+            '# Official Transcripts (2 schools):',
+            '- Please request your official transcripts to be sent directly to Grand Canyon University (if sent via email, enter **schooltranscripts@gcu.edu**).',
+            '- Once requested, reply with your confirmation email(s) so I can keep an eye out for them.',
+            '',
+            '# Memorandum of Understanding (MOU-BSN): [E Docs](https://portaledocs.gcu.edu/)',
+            '- Log into **[E Docs](https://portaledocs.gcu.edu/)** and complete the **MOU-BSN** form.',
+            '- Double check your payment method in **[Finance Hub](https://payment.gcu.edu/paymentform/index)** so there are no holds at registration.',
+            '',
+            'If you want to knock these out together in 5 minutes over the phone, grab a quick slot here: **[Calendly](https://www.calendly.com/gcucoleparker/)**',
+            '',
+            'Thanks,'
+          ].join('\n'),
+          status: ''
+        },
+        {
+          row: 3,
+          priority: '2 - Tier 2 Active',
+          track: 'CEP',
+          student: 'Sample Student B (Demo)',
+          startWindow: 'June CEP Cohort',
+          blockers: 'ATC Payment Plan Option Two ($300/mo)',
+          channel: 'SMS',
+          vmScript: '',
+          smsScript: 'Hi Jordan, Cole from GCU here. Quick reminder to finish the ATC form in your portal (Option Two for $300/mo) so you are all set for June. Text me if you hit any snags!',
+          emailSubject: 'GCU: Quick Step for Your June CEP Start',
+          emailScript: [
+            'Hi Jordan,',
+            '',
+            'Just a quick reminder to finish your last portal form so you are all set for the **June CEP Cohort**:',
+            '',
+            '# Authorization to Charge Form: [E Docs](https://portaledocs.gcu.edu/)',
+            '- Select: **Option Two** | **Once per month…** | enter **300** | select the month after your start date',
+            '- **SKIP** the Specific Memorandum of Understanding (for RNs only)',
+            '- Double check that the **LAST FOUR DIGITS** match the card you saved in **[Finance Hub](https://payment.gcu.edu/paymentform/index)**',
+            '',
+            'Reply once submitted or book a quick call if you hit any snags: **[Calendly](https://www.calendly.com/gcucoleparker/)**',
+            '',
+            'Thanks,'
+          ].join('\n'),
+          status: ''
+        }
+      ],
+      replies: [
+        {
+          row: 2,
+          date: 'Today',
+          audience: 'Student',
+          subject: 'Question on CEP monthly payment vs paying per course',
+          incoming: 'Hi Cole, do I have to pay $880 all at once before class starts?',
+          triage: 'Reply',
+          draft: 'Hi Alex,\n\nGreat question! Here are the two payment options for CEP:\n\n# Authorization to Charge Form: [E Docs](https://portaledocs.gcu.edu/) (Choose A or B)\n- **Option A (Per Course):** **$880** total due 7 to 10 days before class starts.\n- **Option B (Monthly Plan):** **$300** at registration, then **$300** on the 15th of each month (select **Option Two** on the ATC form).\n- **SKIP** the Specific Memorandum of Understanding (for RNs only).\n\nGrab a quick time on my calendar if you want to knock the portal forms out together: **[Calendly](https://www.calendly.com/gcucoleparker/)**\n\nThanks,',
+          checks: 'Verify ATC Option Two is noted on Reg Task.',
+          status: 'DRAFTED'
+        }
+      ],
+      evals: [
+        {
+          row: 2,
+          date: 'Today',
+          program: 'Completer',
+          credits: '84 LD + Stats complete',
+          targetStart: 'Next Month',
+          notes: 'Demo card showing how clean evals & 3-line Lopes notes look here.',
+          scenario: '84 cr -> 11 classes (or 9 classes with 2 Study.com UD electives)',
+          studyCom: 'Health 303 & Health 307 ($235/mo, code COLLEGE20) save $2,400',
+          scheduleCost: '11 classes: $14,935 | 9 classes: $12,535 (Monday 5-week back-to-back)',
+          status: 'READY'
+        }
+      ],
+      kpi: {
+        weekEnding: 'Demo Week',
+        completerYtd: '38',
+        cepYtd: '34',
+        totalSummary: '72 / 84 toward Level 5 (Mar 2027)',
+        wins: 'Demo preview mode active.',
+        blockers: 'Deploy as Private Google Web App ("Only myself") to load live rows.',
+        kirkRecap: 'Hi Kirk,\n\nQuick Friday recap:\n- Strong momentum across OR/WA CEP & Completers.\n- Top focus next week: clearing final transcripts and locking spring partner orientations.\n\nBest,\nCole'
+      },
+      partners: [
+        {
+          tier: 'Tier 0 (PROTECT)',
+          state: 'OR',
+          college: 'Sample Partner College (Demo)',
+          gcuStatus: 'ACTIVE (Exp 6/10/2027)',
+          nclex: '97% / 100% / 100%',
+          eligibility: 'ELIGIBLE (Active)',
+          director: 'Sample Nursing Director (Demo)',
+          email: 'director@example.edu',
+          phone: '503-555-0144',
+          nextAction: 'Top producer: renew MOU early via educationalalliances@gce.com'
+        }
+      ],
+      lopesReady: []
+    };
+
+    function init() {
+      setupDropzone();
+      renderTemplatePills();
+      renderTemplatePreview();
+      if (IS_GAS) {
+        AUTH.mode = 'gas';
+        showUnlockedShell();
+        loadAll(false);
+        return;
+      }
+      loadSavedAuth();
+      if (AUTH.password) {
+        if (AUTH.apiUrl) {
+          AUTH.mode = 'api';
+          apiCall('getDashboardData')
+            .then(data => {
+              document.getElementById('demoBanner').style.display = 'none';
+              STATE.data = data;
+              showUnlockedShell();
+              renderAll();
+            })
+            .catch(() => {
+              showLockScreen('Session expired or password changed. Please sign in again.');
+            });
+        } else {
+          AUTH.mode = 'demo';
+          document.getElementById('demoBanner').style.display = 'block';
+          STATE.data = JSON.parse(JSON.stringify(DEMO_DATA));
+          showUnlockedShell();
+          renderAll();
+        }
+      } else {
+        showLockScreen('');
+      }
+    }
+
+    function loadAll(showToastMsg) {
+      if (IS_GAS) {
+        document.getElementById('syncStamp').textContent = 'Syncing with GCU Agent Desk...';
+        google.script.run
+          .withSuccessHandler(function(data) {
+            STATE.data = data;
+            renderAll();
+            if (showToastMsg) toast('Synced fresh data');
+          })
+          .withFailureHandler(function(err) {
+            document.getElementById('syncStamp').textContent = 'Load error: ' + err.message;
+            toast('Could not load sheet: ' + err.message);
+          })
+          .getDashboardData();
+        return;
+      }
+      if (AUTH.mode === 'api' && AUTH.apiUrl && AUTH.password) {
+        document.getElementById('syncStamp').textContent = 'Syncing with GCU Agent Desk...';
+        apiCall('getDashboardData')
+          .then(data => {
+            document.getElementById('demoBanner').style.display = 'none';
+            STATE.data = data;
+            renderAll();
+            if (showToastMsg) toast('Synced fresh data');
+          })
+          .catch(err => {
+            document.getElementById('syncStamp').textContent = 'Sync error: ' + err.message;
+            toast('Sync error: ' + err.message);
+          });
+        return;
+      }
+      document.getElementById('demoBanner').style.display = 'block';
+      STATE.data = JSON.parse(JSON.stringify(DEMO_DATA));
+      renderAll();
+      if (showToastMsg) toast('Refreshed preview data');
+    }
+
+    const COPY_CACHE = [];
+    function regCopy(text) {
+      COPY_CACHE.push(String(text == null ? '' : text));
+      return COPY_CACHE.length - 1;
+    }
+    function copyCached(idx, mode, msg) {
+      const val = COPY_CACHE[idx] || '';
+      if (mode === 'rich') copyOutlookRich(val);
+      else copyPlain(val, msg || 'Copied');
+    }
+
+    function renderAll() {
+      COPY_CACHE.length = 0;
+      const d = STATE.data;
+      if (!d) return;
+      document.getElementById('syncStamp').textContent = 'Live sync: ' + d.loadedAt;
+      const setLink = (id, url) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const ok = url && url !== '#';
+        el.href = ok ? url : '#';
+        el.style.display = ok ? '' : 'none';
+      };
+      setLink('linkTracker', d.links.enrollmentTracker);
+      setLink('linkDesk', d.links.agentDesk);
+      setLink('linkRadar', d.links.ncepRadar);
+      setLink('linkCalendly', d.links.calendly);
+      setLink('linkLopesReady', d.links.lopesReady);
+
+      updateFinishLine();
+      renderChase();
+      renderReplies();
+      renderLopesReady();
+      renderEvals();
+      renderKpiAndPartners();
+    }
+
+    function isDoneStatus(s) {
+      const v = String(s || '').trim().toUpperCase();
+      return v === 'DONE' || v === 'SENT' || v === 'COMPLETE' || v === 'COMPLETED' || v === 'SKIP';
+    }
+
+    function updateFinishLine() {
+      const d = STATE.data;
+      const chaseTotal = d.chase.length;
+      const chaseDone = d.chase.filter(x => isDoneStatus(x.status)).length;
+      const repliesActionable = d.replies.filter(x => x.draft || !isDoneStatus(x.status));
+      const repliesDone = repliesActionable.filter(x => isDoneStatus(x.status)).length;
+
+      const total = chaseTotal + repliesActionable.length;
+      const done = chaseDone + repliesDone;
+      const pct = total > 0 ? Math.round((done / total) * 100) : 100;
+
+      document.getElementById('badgeChase').textContent = chaseTotal - chaseDone;
+      document.getElementById('badgeReplies').textContent = repliesActionable.length - repliesDone;
+      document.getElementById('badgeLopes').textContent = d.evals.filter(x => !isDoneStatus(x.status)).length + d.lopesReady.length;
+      document.getElementById('badgePartners').textContent = d.partners.length;
+
+      document.getElementById('finishScore').textContent = done + ' / ' + total + ' cleared (' + pct + '%)';
+      const bar = document.getElementById('finishBar');
+      bar.style.width = pct + '%';
+      bar.classList.toggle('done', total > 0 && done >= total);
+
+      const msg = document.getElementById('finishMsg');
+      if (total === 0) {
+        msg.textContent = 'Board is clear. Enjoy the quiet.';
+      } else if (done >= total) {
+        msg.textContent = 'Finish line hit! Every chase and reply is cleared.';
+        if (!STATE.celebrated) {
+          STATE.celebrated = true;
+          fireConfetti();
+        }
+      } else {
+        const rem = total - done;
+        msg.textContent = rem === 1 ? 'Just 1 item left to clear the board!' : rem + ' items left to hit today\'s finish line.';
+        STATE.celebrated = false;
+      }
+    }
+
+    function switchTab(name) {
+      STATE.tab = name;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+      document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
+    }
+
+    function toggleFocusMode() {
+      STATE.focusMode = !STATE.focusMode;
+      STATE.focusIndex = 0;
+      const btn = document.getElementById('focusToggleBtn');
+      btn.textContent = STATE.focusMode ? 'Focus Mode: ON' : 'Focus Mode: OFF';
+      btn.classList.toggle('primary', STATE.focusMode);
+      renderChase();
+    }
+
+    function setChaseFilter(f, btn) {
+      STATE.chaseFilter = f;
+      STATE.focusIndex = 0;
+      document.querySelectorAll('#chaseFilters .pill').forEach(p => p.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderChase();
+    }
+
+    function filteredChase() {
+      const list = STATE.data.chase || [];
+      if (STATE.chaseFilter === 'done') return list.filter(x => isDoneStatus(x.status));
+      const open = list.filter(x => !isDoneStatus(x.status));
+      if (STATE.chaseFilter === 'open') return open;
+      if (STATE.chaseFilter === 'urgent') return open.filter(x => /tier\s*1|critical|urgent/i.test(x.priority));
+      return open.filter(x => (x.track || '').toLowerCase().includes(STATE.chaseFilter.toLowerCase()));
+    }
+
+    function renderChase() {
+      const container = document.getElementById('chaseContainer');
+      const items = filteredChase();
+      if (!items.length) {
+        container.innerHTML = '<div class="empty-state"><h3>All clear here</h3><p>' +
+          (STATE.chaseFilter === 'done' ? 'No cleared chase cards yet today.' : 'Zero open students in this view. Nice work!') +
+          '</p></div>';
+        return;
+      }
+
+      if (STATE.focusMode && STATE.chaseFilter !== 'done') {
+        if (STATE.focusIndex >= items.length) STATE.focusIndex = 0;
+        const item = items[STATE.focusIndex];
+        container.innerHTML =
+          '<div style="text-align:center;font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:4px;">Focus Card ' +
+          (STATE.focusIndex + 1) + ' of ' + items.length + '</div>' +
+          chaseCardHtml(item, true);
+        return;
+      }
+
+      container.innerHTML = items.map(item => chaseCardHtml(item, false)).join('');
+    }
+
+    function buildChaseEmail(item) {
+      if (item.emailScript && item.emailScript.trim()) {
+        return {
+          subject: item.emailSubject || ('GCU: Quick Update for ' + (item.startWindow || 'Your Start')),
+          body: item.emailScript.trim()
+        };
+      }
+      const firstName = String(item.student || 'there').trim().split(/\s+/)[0].replace(/[^a-zA-Z'-]/g, '') || 'there';
+      const blockers = String(item.blockers || '').trim();
+      const bLow = blockers.toLowerCase();
+      const isCep = /cep/i.test(item.track || '');
+      const lines = [
+        'Hi ' + firstName + ',',
+        '',
+        'Quick check-in on your **' + (item.startWindow || 'upcoming GCU start') + '**! Here is what we still need to get you locked in:'
+      ];
+      if (/transcript/i.test(bLow)) {
+        lines.push('', '# Official Transcripts:');
+        lines.push('- Please request your official transcripts directly from your school(s) to be sent to Grand Canyon University (if sent via email, use **schooltranscripts@gcu.edu**).');
+        lines.push('- Reply with your confirmation email(s) once requested so I can track them.');
+      }
+      if (/fafsa|pell|aid/i.test(bLow)) {
+        lines.push('', '# Submit your [2026-27 FAFSA](https://studentaid.gov/h/apply-for-aid/fafsa)');
+        lines.push('- Add Grand Canyon University in AZ with school code **001074** and indicate you are an undergraduate student.');
+      }
+      if (/atc|payment|card|finance|balance/i.test(bLow)) {
+        lines.push('', '# Payment & Authorization to Charge: [E Docs](https://portaledocs.gcu.edu/)');
+        if (isCep) {
+          lines.push('- Add your card in **[Finance Hub](https://payment.gcu.edu/paymentform/index)**, then submit the ATC form in **[E Docs](https://portaledocs.gcu.edu/)** (**Option One** for $880/course or **Option Two** for $300/mo).');
+          lines.push('- **SKIP** the Specific Memorandum of Understanding (for RNs only) and confirm the **LAST FOUR DIGITS** match.');
+        } else {
+          lines.push('- Add your card in **[Finance Hub](https://payment.gcu.edu/paymentform/index)**, then complete the ATC form in **[E Docs](https://portaledocs.gcu.edu/)** (**Option One…** | **Continuous Payment** | **Per Course**) and confirm the **LAST FOUR DIGITS** match.');
+        }
+      }
+      if (/mou|sirf|doc|form/i.test(bLow)) {
+        lines.push('', '# Portal Forms: [E Docs](https://portaledocs.gcu.edu/)');
+        lines.push('- Log into **[E Docs](https://portaledocs.gcu.edu/)** to complete your remaining item(s): **' + blockers + '**.');
+      }
+      if (/app|apply|re-enroll|nclex/i.test(bLow)) {
+        lines.push('', '# GCU Application: [Application Link](https://apply.gcu.edu/Account/Login?molid=B649)');
+        lines.push('- Log in with your **[GCU Student Portal](https://gcuportal.gcu.edu//)** account and submit your application so we can get your schedule built.');
+      }
+      if (lines.length === 3) {
+        lines.push('', '# Next Step:');
+        lines.push('- Remaining item(s): **' + (blockers || 'Check GCU Student Portal') + '** via your **[GCU Student Portal](https://gcuportal.gcu.edu//)**.');
+      }
+      lines.push(
+        '',
+        'If you want to knock this out together in 5 minutes over the phone, grab a quick slot here: **[Calendly](https://www.calendly.com/gcucoleparker/)**',
+        '',
+        'Thanks,'
+      );
+      return {
+        subject: isCep ? 'GCU: Last Steps for Your CEP Start' : 'GCU: Last Steps for Your RN to BSN Start',
+        body: lines.join('\n')
+      };
+    }
+
+    function chaseCardHtml(item, isFocus) {
+      const done = isDoneStatus(item.status);
+      const urgent = /tier\s*1|critical/i.test(item.priority);
+      const emailObj = buildChaseEmail(item);
+      return '<div class="card ' + (isFocus ? 'focus-hero ' : '') + (done ? 'completed' : '') + '">' +
+        '<div class="card-top">' +
+          '<div>' +
+            '<h3 class="card-title">' + esc(item.student) + '</h3>' +
+            '<div class="meta-row">' +
+              (item.priority ? '<span class="tag ' + (urgent ? 'urgent' : '') + '">' + esc(item.priority) + '</span>' : '') +
+              (item.track ? '<span class="tag soft">' + esc(item.track) + '</span>' : '') +
+              (item.startWindow ? '<span class="tag warn">' + esc(item.startWindow) + '</span>' : '') +
+              (item.channel ? '<span class="tag soft">' + esc(item.channel) + '</span>' : '') +
+            '</div>' +
+          '</div>' +
+          (done ? '<span class="tag ok">Cleared</span>' : '') +
+        '</div>' +
+        '<div class="blocker-box"><strong>Missing / Blocker:</strong> ' + esc(item.blockers || 'Check tracker') + '</div>' +
+        '<div class="script-grid">' +
+          (item.vmScript ? '<div class="script-box"><div class="script-label">15-Second Voicemail</div>' + esc(sanitizeNoEmDashes(item.vmScript)) + '</div>' : '') +
+          (item.smsScript ? '<div class="script-box"><div class="script-label">Text Message (SMS)</div>' + esc(sanitizeNoEmDashes(item.smsScript)) + '</div>' : '') +
+        '</div>' +
+        '<div class="outlook-preview">' +
+          '<div class="script-label" style="margin-bottom:8px;">Formatted Follow-Up Email &middot; Subject: ' + esc(emailObj.subject) + '</div>' +
+          renderColeEmailBody(emailObj.body) +
+        '</div>' +
+        '<div class="actions">' +
+          '<button class="btn primary" onclick="copyCached(' + regCopy(emailObj.body) + ', \'rich\')">Copy Formatted Email</button>' +
+          '<button class="btn" onclick="copyCached(' + regCopy(emailObj.subject) + ', \'plain\', \'Email subject copied\')">Copy Subject</button>' +
+          (item.smsScript ? '<button class="btn" onclick="copyCached(' + regCopy(item.smsScript) + ', \'plain\', \'SMS copied\')">Copy SMS</button>' : '') +
+          (item.vmScript ? '<button class="btn" onclick="copyCached(' + regCopy(item.vmScript) + ', \'plain\', \'Voicemail script copied\')">Copy 15s VM</button>' : '') +
+          (!done
+            ? '<button class="btn success" onclick="markChase(' + item.row + ', \'DONE\')">Mark Done</button>'
+            : '<button class="btn" onclick="markChase(' + item.row + ', \'\')">Reopen</button>') +
+          (isFocus ? '<button class="btn ghost" onclick="nextFocus()">Skip for Now &rarr;</button>' : '') +
+        '</div>' +
+      '</div>';
+    }
+
+    function nextFocus() {
+      STATE.focusIndex++;
+      renderChase();
+    }
+
+    function markChase(row, status) {
+      const target = STATE.data.chase.find(x => x.row === row);
+      if (target) target.status = status;
+      updateFinishLine();
+      renderChase();
+      toast(status === 'DONE' ? 'Win logged!' : 'Moved back to open');
+      if (IS_GAS) {
+        google.script.run.withFailureHandler(e => toast('Sync error: ' + e.message)).setChaseStatus(row, status);
+      } else if (AUTH.mode === 'api') {
+        apiCall('setChaseStatus', { row: row, status: status }).catch(e => toast('Sync error: ' + e.message));
+      }
+    }
+
+    function renderReplies() {
+      const container = document.getElementById('repliesContainer');
+      const items = STATE.data.replies || [];
+      if (!items.length) {
+        container.innerHTML = '<div class="empty-state"><h3>Inbox queue is empty</h3><p>Click "+ Paste Email" above or drop an inbox PDF into your GCU Drive folder.</p></div>';
+        return;
+      }
+      container.innerHTML = items.map(item => {
+        const done = isDoneStatus(item.status);
+        const hasDraft = Boolean(item.draft && item.draft.trim());
+        return '<div class="card ' + (done ? 'completed' : '') + '">' +
+          '<div class="card-top">' +
+            '<div>' +
+              '<h3 class="card-title" style="font-size:16.5px;">' + esc(item.subject) + '</h3>' +
+              '<div class="meta-row">' +
+                '<span class="tag">' + esc(item.audience || 'Student') + '</span>' +
+                (item.triage ? '<span class="tag soft">' + esc(item.triage) + '</span>' : '') +
+                (item.date ? '<span class="tag soft">' + esc(item.date) + '</span>' : '') +
+                (done ? '<span class="tag ok">Sent</span>' : (!hasDraft ? '<span class="tag warn">Waiting for Draft</span>' : '<span class="tag ok">Draft Ready</span>')) +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          (item.checks ? '<div class="blocker-box"><strong>Check before sending:</strong> ' + esc(item.checks) + '</div>' : '') +
+          (hasDraft
+            ? '<div class="outlook-preview">' + renderColeEmailBody(item.draft) + '</div>'
+            : '<div class="script-box"><div class="script-label">Incoming Email Queued</div>' + esc(item.incoming.slice(0, 500)) + '</div>') +
+          '<div class="actions">' +
+            (hasDraft ? '<button class="btn primary" onclick="copyCached(' + regCopy(item.draft) + ', \'rich\')">Copy Formatted Email for Outlook</button>' : '') +
+            (!done
+              ? '<button class="btn success" onclick="markReply(' + item.row + ', \'SENT\')">Mark Sent</button>'
+              : '<button class="btn" onclick="markReply(' + item.row + ', \'DRAFTED\')">Reopen</button>') +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function markReply(row, status) {
+      const target = STATE.data.replies.find(x => x.row === row);
+      if (target) target.status = status;
+      updateFinishLine();
+      renderReplies();
+      toast(status === 'SENT' ? 'Marked sent!' : 'Reopened');
+      if (IS_GAS) {
+        google.script.run.withFailureHandler(e => toast('Sync error: ' + e.message)).setReplyStatus(row, status);
+      } else if (AUTH.mode === 'api') {
+        apiCall('setReplyStatus', { row: row, status: status }).catch(e => toast('Sync error: ' + e.message));
+      }
+    }
+
+    function submitNewReply() {
+      const aud = document.getElementById('replyAudience').value;
+      const subj = document.getElementById('replySubject').value.trim();
+      const body = document.getElementById('replyIncoming').value.trim();
+      if (!body) return toast('Paste the email text first');
+      const btn = document.getElementById('btnAddReply');
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+
+      const finish = function() {
+        btn.disabled = false;
+        btn.textContent = 'Send to Reply Queue';
+        document.getElementById('replySubject').value = '';
+        document.getElementById('replyIncoming').value = '';
+        document.getElementById('newReplyForm').style.display = 'none';
+        toast('Queued for Inbox Drafter');
+      };
+
+      if (IS_GAS) {
+        google.script.run
+          .withSuccessHandler(function() { finish(); loadAll(false); })
+          .withFailureHandler(function(e) { btn.disabled = false; btn.textContent = 'Send to Reply Queue'; toast('Error: ' + e.message); })
+          .addReplyRequest(aud, subj, body);
+      } else if (AUTH.mode === 'api') {
+        apiCall('addReplyRequest', { audience: aud, subject: subj, emailText: body })
+          .then(function() { finish(); loadAll(false); })
+          .catch(function(e) { btn.disabled = false; btn.textContent = 'Send to Reply Queue'; toast('Error: ' + e.message); });
+      } else {
+        STATE.data.replies.unshift({ row: Date.now(), date: 'Today', audience: aud, subject: subj || '(Quick Reply)', incoming: body, draft: '', status: 'NEW' });
+        finish();
+        renderAll();
+      }
+    }
+
+    function renderLopesReady() {
+      const el = document.getElementById('lopesReadyList');
+      const files = STATE.data.lopesReady || [];
+      if (!files.length) {
+        el.innerHTML = '<div style="font-size:13px;color:var(--muted);padding:12px 0;">No processed PDFs waiting in Lopes Ready right now. Drop raw transcripts on the left to queue them.</div>';
+        return;
+      }
+      el.innerHTML = files.map(f =>
+        '<div class="file-row">' +
+          '<div><div class="fname">' + esc(f.name) + '</div><div class="fmeta">' + esc(f.folder) + ' &middot; ' + esc(f.updated) + '</div></div>' +
+          '<a class="btn primary" style="text-decoration:none;padding:6px 11px;font-size:12px;" href="' + esc(f.downloadUrl) + '" target="_blank">Download</a>' +
+        '</div>'
+      ).join('');
+    }
+
+    function renderEvals() {
+      const container = document.getElementById('evalsContainer');
+      const items = STATE.data.evals || [];
+      if (!items.length) {
+        container.innerHTML = '<div class="empty-state"><h3>No eval requests queued</h3><p>Drop transcripts above or add a quick credit calculation request.</p></div>';
+        return;
+      }
+      container.innerHTML = items.map(item => {
+        const done = isDoneStatus(item.status);
+        const fullOut = [item.scenario, item.studyCom, item.scheduleCost].filter(Boolean).join('\n\n');
+        return '<div class="card ' + (done ? 'completed' : '') + '">' +
+          '<div class="card-top">' +
+            '<div>' +
+              '<h3 class="card-title" style="font-size:16px;">' + esc((item.program || 'Eval') + (item.credits ? ' | ' + item.credits : '')) + '</h3>' +
+              '<div class="meta-row">' +
+                (item.date ? '<span class="tag soft">' + esc(item.date) + '</span>' : '') +
+                (item.targetStart ? '<span class="tag">' + esc(item.targetStart) + '</span>' : '') +
+                (item.status ? '<span class="tag ' + (done ? 'ok' : 'warn') + '">' + esc(item.status) + '</span>' : '') +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          (item.notes ? '<div class="blocker-box"><strong>Notes / Folder:</strong> ' + esc(item.notes) + '</div>' : '') +
+          (fullOut ? '<div class="script-box"><div class="script-label">Schedule, Scenario &amp; Cost Breakdown</div>' + esc(fullOut) + '</div>' : '') +
+          '<div class="actions">' +
+            (fullOut ? '<button class="btn primary" onclick="copyCached(' + regCopy(fullOut) + ', \'plain\', \'Eval breakdown copied\')">Copy Breakdown</button>' : '') +
+            (!done
+              ? '<button class="btn success" onclick="markEval(' + item.row + ', \'DONE\')">Mark Done</button>'
+              : '<button class="btn" onclick="markEval(' + item.row + ', \'\')">Reopen</button>') +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function markEval(row, status) {
+      const target = STATE.data.evals.find(x => x.row === row);
+      if (target) target.status = status;
+      updateFinishLine();
+      renderEvals();
+      if (IS_GAS) {
+        google.script.run.withFailureHandler(e => toast('Sync error: ' + e.message)).setEvalStatus(row, status);
+      } else if (AUTH.mode === 'api') {
+        apiCall('setEvalStatus', { row: row, status: status }).catch(e => toast('Sync error: ' + e.message));
+      }
+    }
+
+    function submitNewEval() {
+      const prog = document.getElementById('evalProgram').value;
+      const cred = document.getElementById('evalCredits').value.trim();
+      const start = document.getElementById('evalStart').value.trim();
+      const notes = document.getElementById('evalNotes').value.trim();
+      if (!cred && !notes) return toast('Enter transfer credits or notes');
+      const btn = document.getElementById('btnAddEval');
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+
+      const finish = function() {
+        btn.disabled = false;
+        btn.textContent = 'Add Eval Request';
+        document.getElementById('evalCredits').value = '';
+        document.getElementById('evalStart').value = '';
+        document.getElementById('evalNotes').value = '';
+        document.getElementById('newEvalForm').style.display = 'none';
+        toast('Eval request queued');
+      };
+
+      if (IS_GAS) {
+        google.script.run
+          .withSuccessHandler(function() { finish(); loadAll(false); })
+          .withFailureHandler(function(e) { btn.disabled = false; btn.textContent = 'Add Eval Request'; toast('Error: ' + e.message); })
+          .addEvalRequest(prog, cred, start, notes);
+      } else if (AUTH.mode === 'api') {
+        apiCall('addEvalRequest', { program: prog, credits: cred, targetStart: start, notes: notes })
+          .then(function() { finish(); loadAll(false); })
+          .catch(function(e) { btn.disabled = false; btn.textContent = 'Add Eval Request'; toast('Error: ' + e.message); });
+      } else {
+        STATE.data.evals.unshift({ row: Date.now(), date: 'Today', program: prog, credits: cred, targetStart: start, notes: notes, status: 'NEW' });
+        finish();
+        renderAll();
+      }
+    }
+
+    function setupDropzone() {
+      const dz = document.getElementById('dropzone');
+      ['dragenter', 'dragover'].forEach(evt => dz.addEventListener(evt, e => { e.preventDefault(); dz.classList.add('dragover'); }));
+      ['dragleave', 'drop'].forEach(evt => dz.addEventListener(evt, e => { e.preventDefault(); dz.classList.remove('dragover'); }));
+      dz.addEventListener('drop', e => handleSelectedFiles(e.dataTransfer.files));
+    }
+
+    function handleSelectedFiles(fileList) {
+      if (!fileList || !fileList.length) return;
+      const student = document.getElementById('lopesStudent').value.trim() || 'Unsorted Student';
+      const program = document.getElementById('lopesProgram').value;
+      const statusEl = document.getElementById('uploadStatus');
+      statusEl.textContent = 'Uploading ' + fileList.length + ' file(s) to Lopes Intake...';
+
+      const readers = Array.from(fileList).map(f => new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => {
+          const dataUrl = String(r.result || '');
+          const b64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
+          resolve({ name: f.name, mimeType: f.type || 'application/octet-stream', base64: b64 });
+        };
+        r.onerror = reject;
+        r.readAsDataURL(f);
+      }));
+
+      Promise.all(readers).then(payload => {
+        if (IS_GAS) {
+          google.script.run
+            .withSuccessHandler(res => {
+              statusEl.textContent = 'Uploaded ' + res.count + ' file(s) into Lopes Intake/' + res.folderName;
+              document.getElementById('lopesStudent').value = '';
+              document.getElementById('lopesFileInput').value = '';
+              toast('Uploaded to Lopes Intake!');
+              loadAll(false);
+            })
+            .withFailureHandler(err => {
+              statusEl.textContent = 'Upload failed: ' + err.message;
+              toast('Upload error: ' + err.message);
+            })
+            .uploadLopesFiles(student, program, payload);
+        } else if (AUTH.mode === 'api') {
+          apiCall('uploadLopesFiles', { studentLabel: student, program: program, files: payload })
+            .then(res => {
+              statusEl.textContent = 'Uploaded ' + res.count + ' file(s) into Lopes Intake/' + res.folderName;
+              document.getElementById('lopesStudent').value = '';
+              document.getElementById('lopesFileInput').value = '';
+              toast('Uploaded to Lopes Intake!');
+              loadAll(false);
+            })
+            .catch(err => {
+              statusEl.textContent = 'Upload failed: ' + err.message;
+              toast('Upload error: ' + err.message);
+            });
+        } else {
+          statusEl.textContent = 'Preview Mode: would upload ' + payload.length + ' file(s) for "' + student + '" into Lopes Intake.';
+          toast('Preview upload ready');
+        }
+      });
+    }
+
+    function setPartnerFilter(f, btn) {
+      STATE.partnerFilter = f;
+      document.querySelectorAll('#panel-partners .pill').forEach(p => p.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderKpiAndPartners();
+    }
+
+    function renderKpiAndPartners() {
+      const kpi = STATE.data.kpi;
+      const kpiEl = document.getElementById('kpiContainer');
+      if (kpi) {
+        kpiEl.innerHTML = '<div class="card">' +
+          '<div class="card-top">' +
+            '<div>' +
+              '<h2 class="card-title" style="font-size:17px;">Weekly Scoreboard &amp; Kirk Recap</h2>' +
+              '<div class="meta-row">' +
+                '<span class="tag">Completers YTD: ' + esc(kpi.completerYtd) + '</span>' +
+                '<span class="tag">CEP YTD: ' + esc(kpi.cepYtd) + '</span>' +
+                (kpi.totalSummary ? '<span class="tag ok">' + esc(kpi.totalSummary) + '</span>' : '') +
+              '</div>' +
+            '</div>' +
+            (kpi.kirkRecap ? '<button class="btn primary" onclick="copyCached(' + regCopy(kpi.kirkRecap) + ', \'plain\', \'Kirk update copied\')">Copy Friday Update for Kirk</button>' : '') +
+          '</div>' +
+          (kpi.kirkRecap ? '<div class="script-box"><div class="script-label">Paste-Ready Update for Kirk (' + esc(kpi.weekEnding) + ')</div>' + esc(kpi.kirkRecap) + '</div>' : '') +
+        '</div>';
+      } else {
+        kpiEl.innerHTML = '';
+      }
+
+      let partners = STATE.data.partners || [];
+      if (STATE.partnerFilter === 'priority') {
+        partners = partners.filter(p => /protect|watch|active/i.test(p.tier + ' ' + p.eligibility));
+      } else if (STATE.partnerFilter === 'OR' || STATE.partnerFilter === 'WA') {
+        partners = partners.filter(p => p.state === STATE.partnerFilter);
+      }
+
+      const pEl = document.getElementById('partnersContainer');
+      if (!partners.length) {
+        pEl.innerHTML = '<div class="empty-state"><h3>No matching partner schools</h3><p>Pick another filter above.</p></div>';
+        return;
+      }
+      pEl.innerHTML = partners.map(p => {
+        const isWatch = /watch|nurture/i.test(p.eligibility);
+        return '<div class="card">' +
+          '<div class="card-top">' +
+            '<div>' +
+              '<h3 class="card-title" style="font-size:16px;">' + esc(p.college) + ' <span style="color:var(--muted);font-weight:600;font-size:13px;">(' + esc(p.state) + ')</span></h3>' +
+              '<div class="meta-row">' +
+                '<span class="tag">' + esc(p.tier) + '</span>' +
+                '<span class="tag ' + (isWatch ? 'warn' : 'ok') + '">' + esc(p.eligibility || p.gcuStatus) + '</span>' +
+                (p.nclex ? '<span class="tag soft">NCLEX: ' + esc(p.nclex) + '</span>' : '') +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div style="font-size:13px;color:var(--text);margin:8px 0;"><strong>Contact:</strong> ' + esc(p.director || 'Check radar') +
+            (p.email ? ' &middot; ' + esc(p.email) : '') +
+            (p.phone ? ' &middot; ' + esc(p.phone) : '') +
+          '</div>' +
+          (p.nextAction ? '<div class="blocker-box" style="margin:8px 0 0;"><strong>Next Move:</strong> ' + esc(p.nextAction) + '</div>' : '') +
+          '<div class="actions">' +
+            (p.email && p.email.includes('@') ? '<button class="btn primary" onclick="copyCached(' + regCopy(p.email) + ', \'plain\', \'Director email copied\')">Copy Email</button>' : '') +
+            (p.phone && /\d/.test(p.phone) ? '<button class="btn" onclick="copyCached(' + regCopy(p.phone) + ', \'plain\', \'Phone copied\')">Copy Phone</button>' : '') +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    /**
+     * Exact JS port of Cole's render_email.py:
+     *   # Label: [Link](url)  -> purple bold (#7030A0) label + bold blue (#467886) underlined link
+     *   # Label:              -> purple bold (#7030A0) label
+     *   - item / "  - item"   -> bullet / nested bullet
+     *   1. item               -> numbered list
+     *   **bold**              -> <b>bold</b>
+     *   **[text](url)**       -> bold blue (#467886) underlined link
+     *   [text](url)           -> regular blue (#467886) underlined link
+     *   bare https://...      -> clickable blue (#467886) underlined link
+     */
+    const COLE_PURPLE = '#7030A0';
+    const COLE_LINK = '#467886';
+    const COLE_FONT = 'Aptos, Calibri, Arial, sans-serif';
+
+    function sanitizeNoEmDashes(s) {
+      return String(s == null ? '' : s)
+        .replace(/\s*\u2014\s*/g, ', ')
+        .replace(/\s+\u2013\s+/g, ' - ')
+        .replace(/\u2014/g, ', ');
+    }
+
+    function makeColeLink(text, url, bold) {
+      const safeUrl = /^https?:\/\//i.test(url.trim()) ? url.trim() : '#';
+      const w = bold ? 'font-weight:bold;' : '';
+      return '<a href="' + esc(safeUrl) + '" target="_blank" style="color:' + COLE_LINK + ';' + w + 'text-decoration:underline">' + esc(text) + '</a>';
+    }
+
+    function renderColeInline(s) {
+      let out = '';
+      let pos = 0;
+      const pat = /\*\*\[([^\]]+)\]\(([^)]+)\)\*\*|\*\*(.+?)\*\*|\[([^\]]+)\]\(([^)]+)\)|(https?:\/\/[^\s<)]+)/g;
+      let m;
+      while ((m = pat.exec(s)) !== null) {
+        out += esc(s.slice(pos, m.index));
+        if (m[1] !== undefined) {
+          out += makeColeLink(m[1], m[2], true);
+        } else if (m[3] !== undefined) {
+          out += '<b>' + renderColeInline(m[3]) + '</b>';
+        } else if (m[4] !== undefined) {
+          out += makeColeLink(m[4], m[5], false);
+        } else if (m[6] !== undefined) {
+          out += makeColeLink(m[6], m[6], false);
+        }
+        pos = pat.lastIndex;
+      }
+      out += esc(s.slice(pos));
+      return out;
+    }
+
+    function renderColeHeading(line) {
+      const s = line.slice(2).trim();
+      const m = s.match(/\[([^\]]+)\]\(([^)]+)\)/);
+      if (!m) {
+        return '<p style="margin:12pt 0 0 0"><b style="color:' + COLE_PURPLE + '">' + esc(s) + '</b></p>';
+      }
+      const label = esc(s.slice(0, m.index));
+      const rest = esc(s.slice(m.index + m[0].length));
+      return '<p style="margin:12pt 0 0 0"><b style="color:' + COLE_PURPLE + '">' + label + '</b>' +
+        makeColeLink(m[1], m[2], true) + rest + '</p>';
+    }
+
+    function renderColeEmailBody(rawText) {
+      const parts = [];
+      const stack = [];
+      function closeLists(to) {
+        while (stack.length > to) parts.push('</' + stack.pop() + '>');
+      }
+      String(sanitizeNoEmDashes(rawText)).split(/\r?\n/).forEach(raw => {
+        const line = raw.replace(/\s+$/, '');
+        if (!line.trim()) {
+          closeLists(0);
+          return;
+        }
+        const bm = line.match(/^(\s*)- (.*)/);
+        const nm = line.match(/^(\s*)\d+\. (.*)/);
+        if (bm || nm) {
+          const m = bm || nm;
+          const tag = bm ? 'ul' : 'ol';
+          const depth = 1 + Math.floor(m[1].length / 2);
+          if (stack.length > depth) closeLists(depth);
+          while (stack.length < depth) {
+            parts.push('<' + tag + ' style="margin:4pt 0 0 24pt;padding:0">');
+            stack.push(tag);
+          }
+          parts.push('<li style="margin:0">' + renderColeInline(m[2]) + '</li>');
+          return;
+        }
+        closeLists(0);
+        if (line.startsWith('# ')) {
+          parts.push(renderColeHeading(line));
+        } else {
+          parts.push('<p style="margin:12pt 0 0 0">' + renderColeInline(line) + '</p>');
+        }
+      });
+      closeLists(0);
+      return parts.join('\n');
+    }
+
+    function renderColeEmailDoc(rawText) {
+      return '<div style="font-family:' + COLE_FONT + ';font-size:12pt;color:#000000">' +
+        renderColeEmailBody(rawText) + '</div>';
+    }
+
+    function stripMarkupToPlain(rawText) {
+      return sanitizeNoEmDashes(rawText)
+        .replace(/^#\s+/gm, '')
+        .replace(/\*\*\[([^\]]+)\]\(([^)]+)\)\*\*/g, '$1 ($2)')
+        .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1 ($2)')
+        .replace(/\*\*(.+?)\*\*/g, '$1')
+        .trim();
+    }
+
+    function renderTemplatePills() {
+      const el = document.getElementById('tplPills');
+      if (!el) return;
+      el.innerHTML = COLE_TEMPLATES.map((t, i) =>
+        '<button class="tpl-pill ' + (i === STATE.activeTemplateIdx ? 'active' : '') + '" onclick="selectTemplate(' + i + ')">' + esc(t.label) + '</button>'
+      ).join('');
+    }
+
+    function selectTemplate(idx) {
+      STATE.activeTemplateIdx = idx;
+      STATE.customTemplateBody = null;
+      renderTemplatePills();
+      renderTemplatePreview();
+    }
+
+    function getActiveTemplateText() {
+      const tpl = COLE_TEMPLATES[STATE.activeTemplateIdx] || COLE_TEMPLATES[0];
+      const base = STATE.customTemplateBody !== null ? STATE.customTemplateBody : tpl.body;
+      const fname = (document.getElementById('tplFirstName') ? document.getElementById('tplFirstName').value.trim() : '');
+      return fname ? base.replace(/\{Name\}/g, fname) : base;
+    }
+
+    function renderTemplatePreview() {
+      const tpl = COLE_TEMPLATES[STATE.activeTemplateIdx] || COLE_TEMPLATES[0];
+      const subjEl = document.getElementById('tplSubject');
+      const rawEl = document.getElementById('tplRawInput');
+      const prevEl = document.getElementById('tplPreview');
+      if (!prevEl) return;
+      if (subjEl) subjEl.value = tpl.subject;
+      if (rawEl && STATE.customTemplateBody === null) rawEl.value = tpl.body;
+      prevEl.innerHTML = renderColeEmailBody(getActiveTemplateText());
+    }
+
+    function syncCustomTemplate() {
+      const rawEl = document.getElementById('tplRawInput');
+      STATE.customTemplateBody = rawEl ? rawEl.value : null;
+      renderTemplatePreview();
+    }
+
+    function copyCurrentTemplate() {
+      copyOutlookRich(getActiveTemplateText());
+    }
+
+    function copyTemplateSubject() {
+      const tpl = COLE_TEMPLATES[STATE.activeTemplateIdx] || COLE_TEMPLATES[0];
+      copyPlain(tpl.subject, 'Subject copied');
+    }
+
+    /**
+     * Copies true rich HTML (exact purple #7030A0 bold headings, bold phrases, blue #467886
+     * underlined hyperlinks, Aptos/Calibri 12pt) to clipboard with a DOM-selection fallback
+     * so it works in every browser & Google Apps Script iframe on Windows or Mac Outlook.
+     */
+    function copyOutlookRich(rawText) {
+      const fullHtml = renderColeEmailDoc(rawText);
+      const plain = stripMarkupToPlain(rawText);
+
+      function fallbackCopyHtml() {
+        const box = document.createElement('div');
+        box.style.position = 'fixed';
+        box.style.left = '-9999px';
+        box.style.top = '0';
+        box.style.background = '#ffffff';
+        box.innerHTML = fullHtml;
+        document.body.appendChild(box);
+        const range = document.createRange();
+        range.selectNodeContents(box);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+        sel.removeAllRanges();
+        document.body.removeChild(box);
+        if (ok) toast('Copied formatted email! Paste into Outlook (Ctrl+V / Cmd+V).');
+        else copyPlain(plain, 'Copied plain text reply');
+      }
+
+      if (navigator.clipboard && window.ClipboardItem) {
+        try {
+          const item = new ClipboardItem({
+            'text/html': new Blob([fullHtml], { type: 'text/html' }),
+            'text/plain': new Blob([plain], { type: 'text/plain' })
+          });
+          navigator.clipboard.write([item])
+            .then(() => toast('Copied formatted email! Paste into Outlook (Ctrl+V / Cmd+V).'))
+            .catch(() => fallbackCopyHtml());
+        } catch (e) {
+          fallbackCopyHtml();
+        }
+      } else {
+        fallbackCopyHtml();
+      }
+    }
+
+    function copyPlain(text, msg) {
+      const clean = sanitizeNoEmDashes(text);
+      navigator.clipboard.writeText(clean)
+        .then(() => toast(msg || 'Copied'))
+        .catch(() => {
+          const ta = document.createElement('textarea');
+          ta.value = clean;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          toast(msg || 'Copied');
+        });
+    }
+
+    function toggleEl(id) {
+      const el = document.getElementById(id);
+      el.style.display = el.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function esc(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    let toastTimer;
+    function toast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    // Crisp 1.8s confetti burst when Cole clears today's finish line
+    function fireConfetti() {
+      const c = document.getElementById('confetti');
+      const ctx = c.getContext('2d');
+      c.width = window.innerWidth;
+      c.height = window.innerHeight;
+      const colors = ['#522398', '#8B5CF6', '#10B981', '#F59E0B', '#467886'];
+      const parts = Array.from({ length: 75 }, () => ({
+        x: Math.random() * c.width,
+        y: -10 - Math.random() * 120,
+        r: 4 + Math.random() * 5,
+        vx: (Math.random() - 0.5) * 4,
+        vy: 3 + Math.random() * 5,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        rot: Math.random() * 360
+      }));
+      let frames = 0;
+      function draw() {
+        ctx.clearRect(0, 0, c.width, c.height);
+        parts.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += 6;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot * Math.PI / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.r / 2, -p.r / 2, p.r, p.r * 0.6);
+          ctx.restore();
+        });
+        frames++;
+        if (frames < 110) requestAnimationFrame(draw);
+        else ctx.clearRect(0, 0, c.width, c.height);
+      }
+      draw();
+    }
+
+    init();
+  </script>
+</body>
+</html>
