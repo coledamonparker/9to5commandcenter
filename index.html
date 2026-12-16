@@ -2007,10 +2007,16 @@
         .replace(/\u2014/g, ', ');
     }
 
+    function makeColePurple(htmlText) {
+      return '<span style="color:' + COLE_PURPLE + ';font-weight:bold"><font color="' + COLE_PURPLE + '"><strong>' + htmlText + '</strong></font></span>';
+    }
+
     function makeColeLink(text, url, bold) {
       const safeUrl = /^https?:\/\//i.test(url.trim()) ? url.trim() : '#';
       const w = bold ? 'font-weight:bold;' : '';
-      return '<a href="' + esc(safeUrl) + '" target="_blank" style="color:' + COLE_LINK + ';' + w + 'text-decoration:underline">' + esc(text) + '</a>';
+      const labelHtml = bold ? '<strong>' + esc(text) + '</strong>' : esc(text);
+      return '<a href="' + esc(safeUrl) + '" target="_blank" style="color:' + COLE_LINK + ';' + w + 'text-decoration:underline">' +
+        '<span style="color:' + COLE_LINK + ';' + w + 'text-decoration:underline"><font color="' + COLE_LINK + '">' + labelHtml + '</font></span></a>';
     }
 
     function renderColeInline(s) {
@@ -2023,7 +2029,7 @@
         if (m[1] !== undefined) {
           out += makeColeLink(m[1], m[2], true);
         } else if (m[3] !== undefined) {
-          out += '<b>' + renderColeInline(m[3]) + '</b>';
+          out += '<strong>' + renderColeInline(m[3]) + '</strong>';
         } else if (m[4] !== undefined) {
           out += makeColeLink(m[4], m[5], false);
         } else if (m[6] !== undefined) {
@@ -2037,56 +2043,77 @@
 
     function renderColeHeading(line) {
       const s = line.slice(2).trim();
+      const baseStyle = 'margin:0;font-family:' + COLE_FONT + ';font-size:12pt;line-height:1.35';
       const m = s.match(/\[([^\]]+)\]\(([^)]+)\)/);
       if (!m) {
-        return '<p style="margin:12pt 0 0 0"><b style="color:' + COLE_PURPLE + '">' + esc(s) + '</b></p>';
+        return '<p style="' + baseStyle + ';color:' + COLE_PURPLE + '">' + makeColePurple(esc(s)) + '</p>';
       }
       const label = esc(s.slice(0, m.index));
       const rest = esc(s.slice(m.index + m[0].length));
-      return '<p style="margin:12pt 0 0 0"><b style="color:' + COLE_PURPLE + '">' + label + '</b>' +
-        makeColeLink(m[1], m[2], true) + rest + '</p>';
+      return '<p style="' + baseStyle + ';color:#000000">' + makeColePurple(label) +
+        makeColeLink(m[1], m[2], true) + (rest ? '<span style="color:#000000">' + rest + '</span>' : '') + '</p>';
     }
 
     function renderColeEmailBody(rawText) {
       const parts = [];
       const stack = [];
+      const pStyle = 'margin:0;font-family:' + COLE_FONT + ';font-size:12pt;color:#000000;line-height:1.35';
+      const blankP = '<p style="margin:0;font-family:' + COLE_FONT + ';font-size:12pt;line-height:1.35">&nbsp;</p>';
+      let hasContent = false;
+      let pendingBlank = false;
+
       function closeLists(to) {
         while (stack.length > to) parts.push('</' + stack.pop() + '>');
       }
+      function flushBlank() {
+        if (pendingBlank && hasContent) {
+          parts.push(blankP);
+        }
+        pendingBlank = false;
+      }
+
       String(sanitizeNoEmDashes(rawText)).split(/\r?\n/).forEach(raw => {
         const line = raw.replace(/\s+$/, '');
         if (!line.trim()) {
           closeLists(0);
+          if (hasContent) pendingBlank = true;
           return;
         }
         const bm = line.match(/^(\s*)- (.*)/);
         const nm = line.match(/^(\s*)\d+\. (.*)/);
         if (bm || nm) {
+          if (stack.length === 0) flushBlank();
           const m = bm || nm;
           const tag = bm ? 'ul' : 'ol';
           const depth = 1 + Math.floor(m[1].length / 2);
           if (stack.length > depth) closeLists(depth);
           while (stack.length < depth) {
-            parts.push('<' + tag + ' style="margin:4pt 0 0 24pt;padding:0">');
+            parts.push('<' + tag + ' style="margin:0 0 0 24pt;padding:0;font-family:' + COLE_FONT + ';font-size:12pt;color:#000000">');
             stack.push(tag);
           }
-          parts.push('<li style="margin:0">' + renderColeInline(m[2]) + '</li>');
+          parts.push('<li style="margin:0;font-family:' + COLE_FONT + ';font-size:12pt;color:#000000;line-height:1.35">' + renderColeInline(m[2]) + '</li>');
+          hasContent = true;
           return;
         }
         closeLists(0);
         if (line.startsWith('# ')) {
+          if (hasContent) pendingBlank = true;
+          flushBlank();
           parts.push(renderColeHeading(line));
         } else {
-          parts.push('<p style="margin:12pt 0 0 0">' + renderColeInline(line) + '</p>');
+          flushBlank();
+          parts.push('<p style="' + pStyle + '">' + renderColeInline(line) + '</p>');
         }
+        hasContent = true;
       });
       closeLists(0);
       return parts.join('\n');
     }
 
     function renderColeEmailDoc(rawText) {
-      return '<div style="font-family:' + COLE_FONT + ';font-size:12pt;color:#000000">' +
-        renderColeEmailBody(rawText) + '</div>';
+      return '<!DOCTYPE html><html><head><meta charset="utf-8"></head>' +
+        '<body style="margin:0;font-family:' + COLE_FONT + ';font-size:12pt;color:#000000">' +
+        '<!--StartFragment-->' + renderColeEmailBody(rawText) + '<!--EndFragment--></body></html>';
     }
 
     function stripMarkupToPlain(rawText) {
@@ -2152,6 +2179,7 @@
      * so it works in every browser & Google Apps Script iframe on Windows or Mac Outlook.
      */
     function copyOutlookRich(rawText) {
+      const bodyHtml = renderColeEmailBody(rawText);
       const fullHtml = renderColeEmailDoc(rawText);
       const plain = stripMarkupToPlain(rawText);
 
@@ -2161,7 +2189,10 @@
         box.style.left = '-9999px';
         box.style.top = '0';
         box.style.background = '#ffffff';
-        box.innerHTML = fullHtml;
+        box.style.fontFamily = COLE_FONT;
+        box.style.fontSize = '12pt';
+        box.style.color = '#000000';
+        box.innerHTML = bodyHtml;
         document.body.appendChild(box);
         const range = document.createRange();
         range.selectNodeContents(box);
