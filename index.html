@@ -2008,15 +2008,15 @@
     }
 
     function makeColePurple(htmlText) {
-      return '<span style="color:' + COLE_PURPLE + ';font-weight:bold"><font color="' + COLE_PURPLE + '"><strong>' + htmlText + '</strong></font></span>';
+      return '<font color="' + COLE_PURPLE + '"><span style="color:' + COLE_PURPLE + ';font-weight:bold"><b style="color:' + COLE_PURPLE + '">' + htmlText + '</b></span></font>';
     }
 
     function makeColeLink(text, url, bold) {
       const safeUrl = /^https?:\/\//i.test(url.trim()) ? url.trim() : '#';
       const w = bold ? 'font-weight:bold;' : '';
-      const labelHtml = bold ? '<strong>' + esc(text) + '</strong>' : esc(text);
+      const labelHtml = bold ? '<b style="color:' + COLE_LINK + '">' + esc(text) + '</b>' : esc(text);
       return '<a href="' + esc(safeUrl) + '" target="_blank" style="color:' + COLE_LINK + ';' + w + 'text-decoration:underline">' +
-        '<span style="color:' + COLE_LINK + ';' + w + 'text-decoration:underline"><font color="' + COLE_LINK + '">' + labelHtml + '</font></span></a>';
+        '<font color="' + COLE_LINK + '"><span style="color:' + COLE_LINK + ';' + w + 'text-decoration:underline">' + labelHtml + '</span></font></a>';
     }
 
     function renderColeInline(s) {
@@ -2046,11 +2046,11 @@
       const baseStyle = 'margin:0;font-family:' + COLE_FONT + ';font-size:12pt;line-height:1.35';
       const m = s.match(/\[([^\]]+)\]\(([^)]+)\)/);
       if (!m) {
-        return '<p style="' + baseStyle + ';color:' + COLE_PURPLE + '">' + makeColePurple(esc(s)) + '</p>';
+        return '<p style="' + baseStyle + ';color:' + COLE_PURPLE + ';font-weight:bold">' + makeColePurple(esc(s)) + '</p>';
       }
       const label = esc(s.slice(0, m.index));
       const rest = esc(s.slice(m.index + m[0].length));
-      return '<p style="' + baseStyle + ';color:#000000">' + makeColePurple(label) +
+      return '<p style="' + baseStyle + '">' + makeColePurple(label) +
         makeColeLink(m[1], m[2], true) + (rest ? '<span style="color:#000000">' + rest + '</span>' : '') + '</p>';
     }
 
@@ -2175,19 +2175,22 @@
 
     /**
      * Copies true rich HTML (exact purple #7030A0 bold headings, bold phrases, blue #467886
-     * underlined hyperlinks, Aptos/Calibri 12pt) to clipboard with a DOM-selection fallback
-     * so it works in every browser & Google Apps Script iframe on Windows or Mac Outlook.
+     * underlined hyperlinks, Aptos/Calibri 12pt) to clipboard.
+     * Uses live DOM selection + execCommand('copy') FIRST because Chrome/Edge's async
+     * ClipboardItem HTML sanitizer frequently strips inline font colors when pasting into Outlook.
      */
     function copyOutlookRich(rawText) {
       const bodyHtml = renderColeEmailBody(rawText);
       const fullHtml = renderColeEmailDoc(rawText);
       const plain = stripMarkupToPlain(rawText);
 
-      function fallbackCopyHtml() {
+      function domSelectionCopy() {
         const box = document.createElement('div');
+        box.setAttribute('contenteditable', 'true');
         box.style.position = 'fixed';
         box.style.left = '-9999px';
         box.style.top = '0';
+        box.style.width = '700px';
         box.style.background = '#ffffff';
         box.style.fontFamily = COLE_FONT;
         box.style.fontSize = '12pt';
@@ -2203,8 +2206,12 @@
         try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
         sel.removeAllRanges();
         document.body.removeChild(box);
-        if (ok) toast('Copied formatted email! Paste into Outlook (Ctrl+V / Cmd+V).');
-        else copyPlain(plain, 'Copied plain text reply');
+        return ok;
+      }
+
+      if (domSelectionCopy()) {
+        toast('Copied formatted email! Paste into Outlook (Ctrl+V / Cmd+V).');
+        return;
       }
 
       if (navigator.clipboard && window.ClipboardItem) {
@@ -2215,13 +2222,13 @@
           });
           navigator.clipboard.write([item])
             .then(() => toast('Copied formatted email! Paste into Outlook (Ctrl+V / Cmd+V).'))
-            .catch(() => fallbackCopyHtml());
+            .catch(() => copyPlain(plain, 'Copied plain text reply'));
+          return;
         } catch (e) {
-          fallbackCopyHtml();
+          // fall through to plain text
         }
-      } else {
-        fallbackCopyHtml();
       }
+      copyPlain(plain, 'Copied plain text reply');
     }
 
     function copyPlain(text, msg) {
