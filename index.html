@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GCU Command Center</title>
+  <title>9to5 Command Center</title>
   <style>
     :root {
       --bg: #F6F5FA;
@@ -506,11 +506,11 @@
     }
     .auth-card {
       width: 100%;
-      max-width: 430px;
+      max-width: 360px;
       background: #FFFFFF;
       border: 1px solid var(--border);
       border-radius: 20px;
-      padding: 28px 26px;
+      padding: 28px 24px;
       box-shadow: 0 20px 50px rgba(82, 35, 152, 0.12);
     }
     .auth-head {
@@ -521,14 +521,9 @@
     }
     .auth-head h2 {
       margin: 0;
-      font-size: 20px;
+      font-size: 19px;
       font-weight: 800;
       letter-spacing: -0.02em;
-    }
-    .auth-head p {
-      margin: 2px 0 0;
-      font-size: 13px;
-      color: var(--muted);
     }
     .auth-err {
       background: var(--red-soft);
@@ -541,34 +536,17 @@
       margin-bottom: 12px;
       display: none;
     }
-    .auth-note {
-      font-size: 12px;
-      color: var(--muted);
-      margin-top: 12px;
-      line-height: 1.45;
-    }
-    .auth-check {
-      display: flex;
+    .sync-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 24, 27, 0.45);
+      display: none;
       align-items: center;
-      gap: 8px;
-      font-size: 13px;
-      color: var(--muted);
-      margin: 10px 0 14px;
-      cursor: pointer;
+      justify-content: center;
+      padding: 20px;
+      z-index: 2100;
     }
-    .auth-check input { width: auto; }
-    .auth-details {
-      margin-top: 12px;
-      border-top: 1px solid var(--border);
-      padding-top: 12px;
-    }
-    .auth-details summary {
-      cursor: pointer;
-      font-size: 12.5px;
-      font-weight: 700;
-      color: var(--purple);
-      user-select: none;
-    }
+    .sync-modal.open { display: flex; }
     .shell.locked { display: none; }
   </style>
 </head>
@@ -577,55 +555,53 @@
   <div id="authOverlay" class="auth-overlay">
     <div class="auth-card">
       <div class="auth-head">
-        <div class="logo">GCU</div>
-        <div>
-          <h2>GCU Command Center</h2>
-          <p id="authSubtitle">Enter your password to unlock your desk.</p>
-        </div>
+        <div class="logo">9to5</div>
+        <h2>9to5 Command Center</h2>
       </div>
 
       <div id="authError" class="auth-err"></div>
 
       <form onsubmit="handleUnlock(event)">
-        <div class="field">
-          <label for="authPassword">Password</label>
-          <input id="authPassword" type="password" autocomplete="current-password" placeholder="Enter password" required autofocus />
+        <div class="field" style="margin-bottom:14px;">
+          <input id="authPassword" type="password" autocomplete="current-password" placeholder="Password" required autofocus />
         </div>
-
-        <label class="auth-check">
-          <input id="authRemember" type="checkbox" checked />
-          <span>Remember on this computer</span>
-        </label>
-
-        <button class="btn primary" id="btnUnlock" type="submit" style="width:100%;padding:11px 16px;font-size:14px;">Unlock Desk</button>
-
-        <details id="apiDetails" class="auth-details">
-          <summary>Live Google Sheet Sync (1-time setup)</summary>
-          <div class="field" style="margin-top:10px;">
-            <label for="authApiUrl">Apps Script Web App URL (ends in /exec)</label>
-            <input id="authApiUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
-          </div>
-          <div class="auth-note" style="margin-top:0;">
-            Paste your deployed Google Apps Script URL once per browser to sync live queues. Leave blank to unlock Formatted Email Templates and Demo Preview mode with your password.
-          </div>
-        </details>
+        <button class="btn primary" id="btnUnlock" type="submit" style="width:100%;padding:11px 16px;font-size:14px;">Unlock</button>
       </form>
+    </div>
+  </div>
 
-      <div class="auth-note">
-        Zero student data is stored in this webpage. When Live Sync is connected, your password is verified directly by your private Google Apps Script before loading any sheet rows.
+  <div id="syncModal" class="sync-modal" onclick="if (event.target === this) closeSyncSettings()">
+    <div class="auth-card" style="max-width:440px;">
+      <div class="auth-head" style="justify-content:space-between;">
+        <h2>Live Google Sheet Sync</h2>
+        <button class="btn ghost" type="button" onclick="closeSyncSettings()">Close</button>
       </div>
+      <form onsubmit="saveSyncSettings(event)">
+        <div class="field">
+          <label for="syncApiUrl">Apps Script Web App URL (ends in /exec)</label>
+          <input id="syncApiUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+        </div>
+        <div class="field">
+          <label for="syncApiPass">Apps Script APP_PASSWORD</label>
+          <input id="syncApiPass" type="password" placeholder="Password set in Script Properties" />
+        </div>
+        <div class="actions" style="margin-top:12px;">
+          <button class="btn primary" id="btnSaveSync" type="submit">Save &amp; Sync</button>
+          <button class="btn" type="button" onclick="disconnectSync()">Use Preview Mode</button>
+        </div>
+      </form>
     </div>
   </div>
   <div id="appShell" class="shell locked">
     <div id="demoBanner" class="demo-banner">
-      Templates & Preview Mode (zero live student data). Click "Sync Settings" in the top bar anytime to connect your password-protected Google Apps Script /exec URL.
+      Templates & Preview Mode (zero live student data). Click "Sync Settings" in the top bar to connect your live Google Apps Script /exec URL.
     </div>
 
     <header class="topbar">
       <div class="brand">
-        <div class="logo">GCU</div>
+        <div class="logo">9to5</div>
         <div>
-          <h1>GCU Command Center</h1>
+          <h1>9to5 Command Center</h1>
           <div class="sub" id="syncStamp">Loading your desk...</div>
         </div>
       </div>
@@ -1067,10 +1043,7 @@
     const IS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
 
     const AUTH_CONFIG = {
-      // Optional: set a SHA-256 hex digest here to enforce one fixed password in offline/template mode.
-      // When empty and no Apps Script URL is set, the first password you enter locks this browser.
-      SITE_PASS_SHA256: '',
-      // Optional: set an Apps Script /exec URL here if you want it prefilled (still requires server password).
+      SITE_PASS_SHA256: '3769714ac751c484622e6ca9f3faefbf6fc7e63f78f18bc1f095e67037566c01',
       DEFAULT_API_URL: ''
     };
 
@@ -1081,19 +1054,11 @@
       mode: 'demo' // 'gas' | 'api' | 'demo'
     };
 
-    function getStore(remember) {
-      return remember ? window.localStorage : window.sessionStorage;
-    }
-
     function loadSavedAuth() {
       const savedUrl = localStorage.getItem('gcu_cc_api_url') || AUTH_CONFIG.DEFAULT_API_URL || '';
-      const savedPass = sessionStorage.getItem('gcu_cc_pass') || localStorage.getItem('gcu_cc_pass') || '';
+      const savedPass = localStorage.getItem('gcu_cc_pass') || sessionStorage.getItem('gcu_cc_pass') || '';
       AUTH.apiUrl = savedUrl.trim();
       AUTH.password = savedPass;
-      const urlInput = document.getElementById('authApiUrl');
-      if (urlInput && AUTH.apiUrl) urlInput.value = AUTH.apiUrl;
-      const details = document.getElementById('apiDetails');
-      if (details && !AUTH.apiUrl) details.open = false;
     }
 
     async function sha256Hex(str) {
@@ -1102,13 +1067,7 @@
         const digest = await window.crypto.subtle.digest('SHA-256', buf);
         return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
       }
-      // Fallback hash only if opened over non-secure context without crypto.subtle
-      let h = 2166136261;
-      for (let i = 0; i < str.length; i++) {
-        h ^= str.charCodeAt(i);
-        h = Math.imul(h, 16777619);
-      }
-      return 'fnv_' + (h >>> 0).toString(16);
+      throw new Error('Secure browser context required for password check.');
     }
 
     function showAuthError(msg) {
@@ -1156,11 +1115,54 @@
     }
 
     function openSyncSettings() {
-      const urlInput = document.getElementById('authApiUrl');
-      if (urlInput) urlInput.value = AUTH.apiUrl || '';
-      const details = document.getElementById('apiDetails');
-      if (details) details.open = true;
-      showLockScreen('');
+      document.getElementById('syncApiUrl').value = AUTH.apiUrl || '';
+      document.getElementById('syncApiPass').value = '';
+      document.getElementById('syncModal').classList.add('open');
+    }
+
+    function closeSyncSettings() {
+      document.getElementById('syncModal').classList.remove('open');
+    }
+
+    async function saveSyncSettings(e) {
+      if (e) e.preventDefault();
+      const url = (document.getElementById('syncApiUrl').value || '').trim();
+      const pass = (document.getElementById('syncApiPass').value || '').trim();
+      if (!url) return toast('Enter your Apps Script /exec URL');
+      if (!pass) return toast('Enter your APP_PASSWORD');
+      const btn = document.getElementById('btnSaveSync');
+      btn.disabled = true;
+      btn.textContent = 'Connecting...';
+      const prevUrl = AUTH.apiUrl;
+      const prevPass = AUTH.password;
+      try {
+        AUTH.apiUrl = url;
+        AUTH.password = pass;
+        const data = await apiCall('getDashboardData');
+        localStorage.setItem('gcu_cc_api_url', url);
+        localStorage.setItem('gcu_cc_pass', pass);
+        AUTH.mode = 'api';
+        STATE.data = data;
+        document.getElementById('demoBanner').style.display = 'none';
+        closeSyncSettings();
+        renderAll();
+        toast('Live Google Sheet connected!');
+      } catch (err) {
+        AUTH.apiUrl = prevUrl;
+        AUTH.password = prevPass;
+        toast('Connection failed: ' + (err && err.message ? err.message : String(err)));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Save & Sync';
+      }
+    }
+
+    function disconnectSync() {
+      localStorage.removeItem('gcu_cc_api_url');
+      AUTH.apiUrl = '';
+      AUTH.mode = 'demo';
+      closeSyncSettings();
+      loadAll(true);
     }
 
     async function apiCall(action, payload) {
@@ -1176,10 +1178,10 @@
       try {
         json = JSON.parse(text);
       } catch (e) {
-        throw new Error('Could not read response from Apps Script URL. Check that it ends in /exec and is deployed as Anyone.');
+        throw new Error('Could not read response from Apps Script URL.');
       }
       if (!json.ok) {
-        throw new Error(json.error || 'Request rejected');
+        throw new Error(json.error || 'Invalid password');
       }
       return json.data;
     }
@@ -1188,55 +1190,40 @@
       if (e) e.preventDefault();
       showAuthError('');
       const pass = (document.getElementById('authPassword').value || '').trim();
-      const apiUrl = (document.getElementById('authApiUrl').value || '').trim();
-      const remember = document.getElementById('authRemember').checked;
-      if (!pass) return showAuthError('Enter a password first.');
+      if (!pass) return showAuthError('Enter your password.');
 
       const btn = document.getElementById('btnUnlock');
       btn.disabled = true;
-      btn.textContent = apiUrl ? 'Verifying with Google...' : 'Unlocking...';
+      btn.textContent = 'Checking...';
 
       try {
-        if (apiUrl) {
-          AUTH.apiUrl = apiUrl;
+        if (AUTH.apiUrl) {
           AUTH.password = pass;
           const data = await apiCall('getDashboardData');
-          localStorage.setItem('gcu_cc_api_url', apiUrl);
-          sessionStorage.removeItem('gcu_cc_pass');
-          localStorage.removeItem('gcu_cc_pass');
-          getStore(remember).setItem('gcu_cc_pass', pass);
+          localStorage.setItem('gcu_cc_pass', pass);
           AUTH.mode = 'api';
           document.getElementById('demoBanner').style.display = 'none';
           STATE.data = data;
           showUnlockedShell();
           renderAll();
-          toast('Unlocked and synced');
         } else {
           const digest = await sha256Hex(pass);
-          const expected = AUTH_CONFIG.SITE_PASS_SHA256 || localStorage.getItem('gcu_cc_local_hash') || '';
-          if (expected && digest !== expected) {
-            throw new Error('Wrong password. Try again or enter your Apps Script URL.');
+          if (digest !== AUTH_CONFIG.SITE_PASS_SHA256) {
+            throw new Error('Incorrect password.');
           }
-          if (!expected) {
-            localStorage.setItem('gcu_cc_local_hash', digest);
-          }
-          AUTH.apiUrl = '';
           AUTH.password = pass;
           AUTH.mode = 'demo';
-          sessionStorage.removeItem('gcu_cc_pass');
-          localStorage.removeItem('gcu_cc_pass');
-          getStore(remember).setItem('gcu_cc_pass', pass);
+          localStorage.setItem('gcu_cc_pass', pass);
           document.getElementById('demoBanner').style.display = 'block';
           STATE.data = JSON.parse(JSON.stringify(DEMO_DATA));
           showUnlockedShell();
           renderAll();
-          toast('Unlocked (Templates & Preview Mode)');
         }
       } catch (err) {
         showAuthError(err && err.message ? err.message : String(err));
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Unlock Desk';
+        btn.textContent = 'Unlock';
       }
     }
 
@@ -1386,14 +1373,20 @@
               renderAll();
             })
             .catch(() => {
-              showLockScreen('Session expired or password changed. Please sign in again.');
+              showLockScreen('');
             });
         } else {
-          AUTH.mode = 'demo';
-          document.getElementById('demoBanner').style.display = 'block';
-          STATE.data = JSON.parse(JSON.stringify(DEMO_DATA));
-          showUnlockedShell();
-          renderAll();
+          sha256Hex(AUTH.password).then(digest => {
+            if (digest === AUTH_CONFIG.SITE_PASS_SHA256) {
+              AUTH.mode = 'demo';
+              document.getElementById('demoBanner').style.display = 'block';
+              STATE.data = JSON.parse(JSON.stringify(DEMO_DATA));
+              showUnlockedShell();
+              renderAll();
+            } else {
+              showLockScreen('');
+            }
+          }).catch(() => showLockScreen(''));
         }
       } else {
         showLockScreen('');
