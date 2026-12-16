@@ -318,6 +318,30 @@
     }
     .outlook-preview p:first-child { margin-top: 0 !important; }
     .outlook-preview a { color: #467886; text-decoration: underline; }
+    .draft-to-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #EFEAF7;
+    }
+    .draft-to-row label {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--purple);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    .draft-to-row input {
+      flex: 1;
+      min-width: 190px;
+      padding: 6px 10px;
+      font-size: 13px;
+      border-radius: 8px;
+    }
     .tpl-pills {
       display: flex;
       flex-wrap: wrap;
@@ -675,13 +699,17 @@
           <div class="tpl-pills" id="tplPills"></div>
           <div class="grid-2" style="gap:10px;margin-bottom:8px;">
             <div class="field" style="margin-bottom:0;">
+              <label>To (Student / Partner Email)</label>
+              <input type="email" id="tplToEmail" placeholder="student@email.com" />
+            </div>
+            <div class="field" style="margin-bottom:0;">
               <label>Student First Name (auto-fills {Name})</label>
               <input type="text" id="tplFirstName" placeholder="e.g. Sarah" oninput="renderTemplatePreview()" />
             </div>
-            <div class="field" style="margin-bottom:0;">
-              <label>Suggested Outlook Subject</label>
-              <input type="text" id="tplSubject" readonly />
-            </div>
+          </div>
+          <div class="field" style="margin-bottom:8px;">
+            <label>Email Subject</label>
+            <input type="text" id="tplSubject" />
           </div>
           <div id="tplPreview" class="outlook-preview"></div>
           <div id="tplRawWrap" style="display:none;margin-top:10px;">
@@ -689,7 +717,8 @@
             <textarea id="tplRawInput" style="min-height:160px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;" oninput="syncCustomTemplate()"></textarea>
           </div>
           <div class="actions">
-            <button class="btn primary" onclick="copyCurrentTemplate()">Copy Formatted Email for Outlook</button>
+            <button class="btn primary" onclick="createCurrentTemplateDraft()">Create Outlook Draft (.eml)</button>
+            <button class="btn" onclick="copyCurrentTemplate()">Copy Formatted Email</button>
             <button class="btn" onclick="copyTemplateSubject()">Copy Subject</button>
             <button class="btn ghost" onclick="toggleEl('tplRawWrap')">Edit Text / Trim Sections</button>
           </div>
@@ -1245,6 +1274,7 @@
           priority: '1 - Tier 1 Critical',
           track: 'Completer',
           student: 'Sample Student A (Demo)',
+          email: 'alex.sample@example.com',
           startWindow: 'Next Monday Start',
           blockers: 'Official Transcripts (2 schools); MOU-BSN',
           channel: 'Call + 15s VM (then SMS)',
@@ -1275,6 +1305,7 @@
           priority: '2 - Tier 2 Active',
           track: 'CEP',
           student: 'Sample Student B (Demo)',
+          email: 'jordan.sample@example.com',
           startWindow: 'June CEP Cohort',
           blockers: 'ATC Payment Plan Option Two ($300/mo)',
           channel: 'SMS',
@@ -1304,6 +1335,7 @@
           date: 'Today',
           audience: 'Student',
           subject: 'Question on CEP monthly payment vs paying per course',
+          email: 'alex.sample@example.com',
           incoming: 'Hi Cole, do I have to pay $880 all at once before class starts?',
           triage: 'Reply',
           draft: 'Hi Alex,\n\nGreat question! Here are the two payment options for CEP:\n\n# Authorization to Charge Form: [E Docs](https://portaledocs.gcu.edu/) (Choose A or B)\n- **Option A (Per Course):** **$880** total due 7 to 10 days before class starts.\n- **Option B (Monthly Plan):** **$300** at registration, then **$300** on the 15th of each month (select **Option Two** on the ATC form).\n- **SKIP** the Specific Memorandum of Understanding (for RNs only).\n\nGrab a quick time on my calendar if you want to knock the portal forms out together: **[Calendly](https://www.calendly.com/gcucoleparker/)**\n\nThanks,',
@@ -1431,18 +1463,39 @@
     }
 
     const COPY_CACHE = [];
+    const DRAFT_CACHE = [];
     function regCopy(text) {
       COPY_CACHE.push(String(text == null ? '' : text));
       return COPY_CACHE.length - 1;
+    }
+    function regDraft(to, subject, body) {
+      DRAFT_CACHE.push({
+        to: String(to || '').trim(),
+        subject: String(subject || '').trim(),
+        body: String(body || '')
+      });
+      return DRAFT_CACHE.length - 1;
     }
     function copyCached(idx, mode, msg) {
       const val = COPY_CACHE[idx] || '';
       if (mode === 'rich') copyOutlookRich(val);
       else copyPlain(val, msg || 'Copied');
     }
+    function extractEmail(text) {
+      const m = String(text || '').match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+      return m ? m[0] : '';
+    }
+    function createDraftCached(idx, toInputId) {
+      const item = DRAFT_CACHE[idx];
+      if (!item) return;
+      const toEl = toInputId ? document.getElementById(toInputId) : null;
+      const toVal = toEl ? toEl.value.trim() : item.to;
+      downloadOutlookDraft(toVal, item.subject, item.body);
+    }
 
     function renderAll() {
       COPY_CACHE.length = 0;
+      DRAFT_CACHE.length = 0;
       const d = STATE.data;
       if (!d) return;
       document.getElementById('syncStamp').textContent = 'Live sync: ' + d.loadedAt;
@@ -1626,6 +1679,9 @@
       const done = isDoneStatus(item.status);
       const urgent = /tier\s*1|critical/i.test(item.priority);
       const emailObj = buildChaseEmail(item);
+      const toEmail = item.email || extractEmail(item.student) || extractEmail(item.blockers) || '';
+      const toInputId = 'chaseTo_' + item.row + (isFocus ? '_f' : '');
+      const draftIdx = regDraft(toEmail, emailObj.subject, emailObj.body);
       return '<div class="card ' + (isFocus ? 'focus-hero ' : '') + (done ? 'completed' : '') + '">' +
         '<div class="card-top">' +
           '<div>' +
@@ -1645,11 +1701,16 @@
           (item.smsScript ? '<div class="script-box"><div class="script-label">Text Message (SMS)</div>' + esc(sanitizeNoEmDashes(item.smsScript)) + '</div>' : '') +
         '</div>' +
         '<div class="outlook-preview">' +
-          '<div class="script-label" style="margin-bottom:8px;">Formatted Follow-Up Email &middot; Subject: ' + esc(emailObj.subject) + '</div>' +
+          '<div class="draft-to-row">' +
+            '<label for="' + toInputId + '">To:</label>' +
+            '<input type="email" id="' + toInputId + '" value="' + esc(toEmail) + '" placeholder="student@email.com" />' +
+            '<span class="script-label" style="margin:0;">Subject: ' + esc(emailObj.subject) + '</span>' +
+          '</div>' +
           renderColeEmailBody(emailObj.body) +
         '</div>' +
         '<div class="actions">' +
-          '<button class="btn primary" onclick="copyCached(' + regCopy(emailObj.body) + ', \'rich\')">Copy Formatted Email</button>' +
+          '<button class="btn primary" onclick="createDraftCached(' + draftIdx + ', \'' + toInputId + '\')">Create Outlook Draft (.eml)</button>' +
+          '<button class="btn" onclick="copyCached(' + regCopy(emailObj.body) + ', \'rich\')">Copy Formatted Email</button>' +
           '<button class="btn" onclick="copyCached(' + regCopy(emailObj.subject) + ', \'plain\', \'Email subject copied\')">Copy Subject</button>' +
           (item.smsScript ? '<button class="btn" onclick="copyCached(' + regCopy(item.smsScript) + ', \'plain\', \'SMS copied\')">Copy SMS</button>' : '') +
           (item.vmScript ? '<button class="btn" onclick="copyCached(' + regCopy(item.vmScript) + ', \'plain\', \'Voicemail script copied\')">Copy 15s VM</button>' : '') +
@@ -1689,6 +1750,10 @@
       container.innerHTML = items.map(item => {
         const done = isDoneStatus(item.status);
         const hasDraft = Boolean(item.draft && item.draft.trim());
+        const replyTo = item.email || extractEmail(item.incoming) || '';
+        const replySubj = /^re:/i.test(item.subject || '') ? item.subject : ('RE: ' + (item.subject || 'GCU Follow-Up'));
+        const toInputId = 'replyTo_' + item.row;
+        const draftIdx = hasDraft ? regDraft(replyTo, replySubj, item.draft) : -1;
         return '<div class="card ' + (done ? 'completed' : '') + '">' +
           '<div class="card-top">' +
             '<div>' +
@@ -1703,10 +1768,18 @@
           '</div>' +
           (item.checks ? '<div class="blocker-box"><strong>Check before sending:</strong> ' + esc(item.checks) + '</div>' : '') +
           (hasDraft
-            ? '<div class="outlook-preview">' + renderColeEmailBody(item.draft) + '</div>'
+            ? '<div class="outlook-preview">' +
+                '<div class="draft-to-row">' +
+                  '<label for="' + toInputId + '">To:</label>' +
+                  '<input type="email" id="' + toInputId + '" value="' + esc(replyTo) + '" placeholder="recipient@email.com" />' +
+                  '<span class="script-label" style="margin:0;">Subject: ' + esc(replySubj) + '</span>' +
+                '</div>' +
+                renderColeEmailBody(item.draft) +
+              '</div>'
             : '<div class="script-box"><div class="script-label">Incoming Email Queued</div>' + esc(item.incoming.slice(0, 500)) + '</div>') +
           '<div class="actions">' +
-            (hasDraft ? '<button class="btn primary" onclick="copyCached(' + regCopy(item.draft) + ', \'rich\')">Copy Formatted Email for Outlook</button>' : '') +
+            (hasDraft ? '<button class="btn primary" onclick="createDraftCached(' + draftIdx + ', \'' + toInputId + '\')">Create Outlook Draft (.eml)</button>' : '') +
+            (hasDraft ? '<button class="btn" onclick="copyCached(' + regCopy(item.draft) + ', \'rich\')">Copy Formatted Email</button>' : '') +
             (!done
               ? '<button class="btn success" onclick="markReply(' + item.row + ', \'SENT\')">Mark Sent</button>'
               : '<button class="btn" onclick="markReply(' + item.row + ', \'DRAFTED\')">Reopen</button>') +
@@ -2169,8 +2242,70 @@
     }
 
     function copyTemplateSubject() {
+      const subjEl = document.getElementById('tplSubject');
       const tpl = COLE_TEMPLATES[STATE.activeTemplateIdx] || COLE_TEMPLATES[0];
-      copyPlain(tpl.subject, 'Subject copied');
+      copyPlain(subjEl && subjEl.value.trim() ? subjEl.value.trim() : tpl.subject, 'Subject copied');
+    }
+
+    function createCurrentTemplateDraft() {
+      const toEl = document.getElementById('tplToEmail');
+      const subjEl = document.getElementById('tplSubject');
+      const tpl = COLE_TEMPLATES[STATE.activeTemplateIdx] || COLE_TEMPLATES[0];
+      const toVal = toEl ? toEl.value.trim() : '';
+      const subjVal = subjEl && subjEl.value.trim() ? subjEl.value.trim() : tpl.subject;
+      downloadOutlookDraft(toVal, subjVal, getActiveTemplateText());
+    }
+
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
+    }
+
+    function encodeHeaderUtf8(val) {
+      const clean = sanitizeNoEmDashes(val).replace(/[\r\n]+/g, ' ').trim();
+      if (/^[\x20-\x7E]*$/.test(clean)) return clean;
+      return '=?UTF-8?B?' + utf8ToBase64(clean) + '?=';
+    }
+
+    /**
+     * Generates a standards-compliant Outlook draft (.eml with X-Unsent: 1) containing
+     * To, Subject, and the full purple/blue formatted HTML body. Opening the downloaded
+     * .eml file opens it straight in Outlook Compose with all colors and spacing intact.
+     */
+    function buildOutlookEml(toEmail, subject, rawBody) {
+      const cleanTo = String(toEmail || '').replace(/[\r\n]+/g, ' ').trim();
+      const cleanSubj = encodeHeaderUtf8(subject || 'GCU Follow-Up');
+      const htmlDoc = renderColeEmailDoc(rawBody);
+      const b64 = utf8ToBase64(htmlDoc).replace(/.{1,76}/g, '$&\r\n').trim();
+      const headers = [
+        'X-Unsent: 1',
+        'To: ' + cleanTo,
+        'Subject: ' + cleanSubj,
+        'MIME-Version: 1.0',
+        'Content-Type: text/html; charset=UTF-8',
+        'Content-Transfer-Encoding: base64'
+      ];
+      return headers.join('\r\n') + '\r\n\r\n' + b64 + '\r\n';
+    }
+
+    function downloadOutlookDraft(toEmail, subject, rawBody) {
+      const eml = buildOutlookEml(toEmail, subject, rawBody);
+      const safeName = String(subject || 'GCU_Draft')
+        .replace(/[^a-zA-Z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '')
+        .slice(0, 50) || 'GCU_Draft';
+      const blob = new Blob([eml], { type: 'message/rfc822;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = safeName + '.eml';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast('Outlook draft (.eml) ready! Click the downloaded file to open in Outlook.');
     }
 
     /**
