@@ -691,7 +691,7 @@
         <div class="card-top">
           <div>
             <h2 class="card-title" style="font-size:16px;">1-Click Formatted Email Templates (Outlook Style)</h2>
-            <div style="color:var(--muted);font-size:12.5px;">Type a student email and first name, then click Open in Outlook.</div>
+            <div style="color:var(--muted);font-size:12.5px;">Type a student email and first name, click Open in Outlook, then press Ctrl+V to paste the purple/blue email.</div>
           </div>
           <button class="btn" onclick="toggleEl('tplStudio')">Show / Hide</button>
         </div>
@@ -2241,36 +2241,26 @@
       openInOutlook(toVal, subjVal, getActiveTemplateText());
     }
 
-    function buildMailtoUrl(toEmail, subject, rawBody) {
+    function buildMailtoUrl(toEmail, subject) {
       const cleanTo = String(toEmail || '').replace(/[\r\n]+/g, '').trim();
       const cleanSubj = sanitizeNoEmDashes(subject || 'GCU Follow-Up').replace(/[\r\n]+/g, ' ').trim();
-      const plainBody = stripMarkupToPlain(rawBody).replace(/\r?\n/g, '\r\n');
-      const fullUrl = 'mailto:' + encodeURIComponent(cleanTo).replace(/%40/g, '@') +
-        '?subject=' + encodeURIComponent(cleanSubj) +
-        '&body=' + encodeURIComponent(plainBody);
-      if (fullUrl.length <= 1900) {
-        return { url: fullUrl, bodyIncluded: true };
-      }
-      const shortUrl = 'mailto:' + encodeURIComponent(cleanTo).replace(/%40/g, '@') +
+      return 'mailto:' + encodeURIComponent(cleanTo).replace(/%40/g, '@') +
         '?subject=' + encodeURIComponent(cleanSubj);
-      return { url: shortUrl, bodyIncluded: false };
     }
 
     /**
-     * Opens the user's Outlook compose window directly with To, Subject, and Message pre-filled.
-     * No file downloads. If an email exceeds Windows' ~1900-char mailto URL limit, it opens Outlook
-     * with To + Subject pre-filled and puts the message on the clipboard ready for Ctrl+V.
+     * Smart 1-click Outlook flow (zero file downloads):
+     *   1. Copies the exact purple/blue formatted HTML email while the page still has focus.
+     *   2. Opens Outlook directly with To + Subject pre-filled (leaving your Outlook signature intact).
+     *   3. Press Ctrl+V once to drop the formatted message in.
      */
     function openInOutlook(toEmail, subject, rawBody) {
-      const built = buildMailtoUrl(toEmail, subject, rawBody);
-      if (!built.bodyIncluded) {
-        copyOutlookRich(rawBody);
-        window.location.href = built.url;
-        toast('Opened in Outlook! This email is long, so press Ctrl+V to paste the message.');
-        return;
-      }
-      window.location.href = built.url;
-      toast('Opening draft in Outlook...');
+      copyOutlookRich(rawBody, true);
+      const url = buildMailtoUrl(toEmail, subject);
+      setTimeout(function() {
+        window.location.href = url;
+      }, 60);
+      toast('Copied formatted email & opening Outlook! Press Ctrl+V to paste.');
     }
 
     /**
@@ -2279,7 +2269,7 @@
      * Uses live DOM selection + execCommand('copy') FIRST because Chrome/Edge's async
      * ClipboardItem HTML sanitizer frequently strips inline font colors when pasting into Outlook.
      */
-    function copyOutlookRich(rawText) {
+    function copyOutlookRich(rawText, silent) {
       const bodyHtml = renderColeEmailBody(rawText);
       const fullHtml = renderColeEmailDoc(rawText);
       const plain = stripMarkupToPlain(rawText);
@@ -2310,7 +2300,7 @@
       }
 
       if (domSelectionCopy()) {
-        toast('Copied formatted email! Paste into Outlook (Ctrl+V / Cmd+V).');
+        if (!silent) toast('Copied formatted email! Paste into Outlook (Ctrl+V / Cmd+V).');
         return;
       }
 
@@ -2321,14 +2311,14 @@
             'text/plain': new Blob([plain], { type: 'text/plain' })
           });
           navigator.clipboard.write([item])
-            .then(() => toast('Copied formatted email! Paste into Outlook (Ctrl+V / Cmd+V).'))
-            .catch(() => copyPlain(plain, 'Copied plain text reply'));
+            .then(() => { if (!silent) toast('Copied formatted email! Paste into Outlook (Ctrl+V / Cmd+V).'); })
+            .catch(() => copyPlain(plain, silent ? '' : 'Copied plain text reply'));
           return;
         } catch (e) {
           // fall through to plain text
         }
       }
-      copyPlain(plain, 'Copied plain text reply');
+      copyPlain(plain, silent ? '' : 'Copied plain text reply');
     }
 
     function copyPlain(text, msg) {
