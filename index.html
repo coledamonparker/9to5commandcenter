@@ -1022,7 +1022,7 @@
         body: [
           'Hi {Name},',
           '',
-          'Once your application is processed, you will receive an email from GCU\'s IT regarding accessing your [GCU Student Portal](https://gcuportal.gcu.edu//).',
+          'Once your application is processed, you will receive an email from GCU\'s IT regarding accessing your [GCU Student Portal](https://gcuportal.gcu.edu//). If you have any trouble logging in, call GCU Technical Support at **602-639-7200** (Weekdays 6 AM to Midnight AZ | Weekends 7 AM to Midnight AZ).',
           '',
           'After you get logged in, please follow the instructions below to get registered for class:',
           '',
@@ -1978,6 +1978,7 @@
       setupDropzone();
       renderTemplatePills();
       renderTemplatePreview();
+      applyUrlDeepLink();
       if (IS_GAS) {
         AUTH.mode = 'gas';
         showUnlockedShell();
@@ -2051,6 +2052,43 @@
       STATE.data = JSON.parse(JSON.stringify(DEMO_DATA));
       renderAll();
       if (showToastMsg) toast('Refreshed preview data');
+    }
+
+    function applyUrlDeepLink() {
+      try {
+        const p = new URLSearchParams(window.location.search || '');
+        if (!p.toString()) return;
+        const tab = p.get('tab');
+        if (tab && ['chase', 'replies', 'evals', 'partners'].indexOf(tab) !== -1) {
+          switchTab(tab);
+        }
+        const stage = p.get('stage');
+        if (stage && LIFECYCLE_STAGES.some(s => s.id === stage)) {
+          selectLifecycleStage(stage);
+        }
+        const map = [
+          ['email', 'tplToEmail'],
+          ['name', 'tplFirstName'],
+          ['college', 'tplCollege'],
+          ['start', 'tplStartDate'],
+          ['missing', 'tplMissingItem'],
+          ['priority', 'tplPriorityDate'],
+          ['orient', 'tplOrientDate']
+        ];
+        let touched = false;
+        map.forEach(function(pair) {
+          const val = p.get(pair[0]);
+          const el = document.getElementById(pair[1]);
+          if (val && el) {
+            el.value = val;
+            touched = true;
+          }
+        });
+        if (touched) {
+          renderTemplatePreview();
+          toast('Pre-filled from link!');
+        }
+      } catch (e) {}
     }
 
     const COPY_CACHE = [];
@@ -2271,20 +2309,30 @@
       const urgent = /tier\s*1|critical/i.test(item.priority);
       const emailObj = buildChaseEmail(item);
       const toEmail = item.email || extractEmail(item.student) || extractEmail(item.blockers) || '';
-      const toInputId = 'chaseTo_' + item.row + (isFocus ? '_f' : '');
+      const toInputId = 'chaseTo_' + item.row + '_' + esc(item.student).replace(/[^a-z0-9]/gi, '').slice(0, 12) + (isFocus ? '_f' : '');
       const draftIdx = regDraft(toEmail, emailObj.subject, emailObj.body);
+      const jumpLinks = [
+        item.crmUrl ? '<a class="btn ghost" style="padding:5px 9px;font-size:12px;" href="' + esc(item.crmUrl) + '" target="_blank" rel="noopener">Open CRM</a>' : '',
+        item.cvueUrl ? '<a class="btn ghost" style="padding:5px 9px;font-size:12px;color:#5C2D91;" href="' + esc(item.cvueUrl) + '" target="_blank" rel="noopener">Open CVue</a>' : '',
+        item.fileBoundUrl ? '<a class="btn ghost" style="padding:5px 9px;font-size:12px;color:#0078d4;" href="' + esc(item.fileBoundUrl) + '" target="_blank" rel="noopener">Open FileBound</a>' : ''
+      ].filter(Boolean).join('');
       return '<div class="card ' + (isFocus ? 'focus-hero ' : '') + (done ? 'completed' : '') + '">' +
         '<div class="card-top">' +
           '<div>' +
-            '<h3 class="card-title">' + esc(item.student) + '</h3>' +
+            '<h3 class="card-title">' + esc(item.student) + (item.stuNum ? ' <span style="font-size:12px;font-weight:600;color:var(--muted);">#' + esc(item.stuNum) + '</span>' : '') + '</h3>' +
             '<div class="meta-row">' +
               (item.priority ? '<span class="tag ' + (urgent ? 'urgent' : '') + '">' + esc(item.priority) + '</span>' : '') +
               (item.track ? '<span class="tag soft">' + esc(item.track) + '</span>' : '') +
+              (item.college ? '<span class="tag soft">' + esc(item.college) + '</span>' : '') +
               (item.startWindow ? '<span class="tag warn">' + esc(item.startWindow) + '</span>' : '') +
+              (item.phone ? '<span class="tag soft">' + esc(item.phone) + '</span>' : '') +
               (item.channel ? '<span class="tag soft">' + esc(item.channel) + '</span>' : '') +
             '</div>' +
           '</div>' +
-          (done ? '<span class="tag ok">Cleared</span>' : '') +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
+            jumpLinks +
+            (done ? '<span class="tag ok">Cleared</span>' : '') +
+          '</div>' +
         '</div>' +
         '<div class="blocker-box"><strong>Missing / Blocker:</strong> ' + esc(item.blockers || 'Check tracker') + '</div>' +
         '<div class="script-grid">' +
@@ -2304,8 +2352,8 @@
           (item.smsScript ? '<button class="btn" onclick="copyCached(' + regCopy(item.smsScript) + ', \'plain\', \'SMS copied\')">Copy SMS</button>' : '') +
           (item.vmScript ? '<button class="btn" onclick="copyCached(' + regCopy(item.vmScript) + ', \'plain\', \'Voicemail script copied\')">Copy 15s VM</button>' : '') +
           (!done
-            ? '<button class="btn success" onclick="markChase(' + item.row + ', \'DONE\')">Mark Done</button>'
-            : '<button class="btn" onclick="markChase(' + item.row + ', \'\')">Reopen</button>') +
+            ? '<button class="btn success" onclick="markChase(' + item.row + ', \'DONE\', ' + regCopy(item.student) + ')">Mark Done</button>'
+            : '<button class="btn" onclick="markChase(' + item.row + ', \'\', ' + regCopy(item.student) + ')">Reopen</button>') +
           (isFocus ? '<button class="btn ghost" onclick="nextFocus()">Skip for Now &rarr;</button>' : '') +
         '</div>' +
       '</div>';
@@ -2316,16 +2364,25 @@
       renderChase();
     }
 
-    function markChase(row, status) {
-      const target = STATE.data.chase.find(x => x.row === row);
+    function markChase(row, status, studentCopyIdx) {
+      const stuName = studentCopyIdx !== undefined ? (COPY_CACHE[studentCopyIdx] || '') : '';
+      const target = STATE.data.chase.find(x => (row >= 2 ? x.row === row : (x.row === row && x.student === stuName)));
       if (target) target.status = status;
+      const meta = target ? {
+        priority: target.priority,
+        track: target.track,
+        student: target.student,
+        startWindow: target.startWindow,
+        blockers: target.blockers,
+        channel: target.channel
+      } : null;
       updateFinishLine();
       renderChase();
       toast(status === 'DONE' ? 'Win logged!' : 'Moved back to open');
       if (IS_GAS) {
-        google.script.run.withFailureHandler(e => toast('Sync error: ' + e.message)).setChaseStatus(row, status);
+        google.script.run.withFailureHandler(e => toast('Sync error: ' + e.message)).setChaseStatus(row, status, meta);
       } else if (AUTH.mode === 'api') {
-        apiCall('setChaseStatus', { row: row, status: status }).catch(e => toast('Sync error: ' + e.message));
+        apiCall('setChaseStatus', { row: row, status: status, meta: meta }).catch(e => toast('Sync error: ' + e.message));
       }
     }
 
