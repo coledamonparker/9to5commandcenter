@@ -762,9 +762,13 @@
               <input type="text" id="tplMissingItem" placeholder="e.g. SIRF &amp; MOU, or Official Transcripts" oninput="renderTemplatePreview()" />
             </div>
             <div class="field" style="margin-bottom:0;">
-              <label>Orientation Date/Time (optional, fills {OrientationDateTime})</label>
-              <input type="text" id="tplOrientDate" placeholder="e.g. Tue May 12 at 5:00 PM PT" oninput="renderTemplatePreview()" />
+              <label>Priority Reg Deadline (fills {PriorityDeadline})</label>
+              <input type="text" id="tplPriorityDate" placeholder="e.g. May 15" oninput="renderTemplatePreview()" />
             </div>
+          </div>
+          <div class="field" style="margin-bottom:8px;">
+            <label>Orientation Date/Time (optional, fills {OrientationDateTime})</label>
+            <input type="text" id="tplOrientDate" placeholder="e.g. Tue May 12 at 5:00 PM PT" oninput="renderTemplatePreview()" />
           </div>
           <div id="tplEmailBlock">
             <div class="field" style="margin-bottom:8px;">
@@ -973,6 +977,9 @@
           '- **Monthly Plan:** **$300** at registration, then **$300 on the 15th** of each month (Option Two on your portal form)',
           '- **Per Course Plan:** **$880** charged 7 to 10 days before class starts (Option One)',
           '',
+          '# Priority Registration Deadline ({PriorityDeadline}):',
+          '- Wrapping up your steps by **{PriorityDeadline}** helps us make sure you are placed in class with your fellow classmates from **{College}**.',
+          '',
           'Want to knock this out together in 5 minutes? Grab a time here: **[Calendly](https://www.calendly.com/gcucoleparker/)**',
           '',
           'Thanks,'
@@ -996,8 +1003,8 @@
           '- **Predictable payments:** **$300/month** at 0% interest while taking classes only during your winter and summer breaks.',
           '- **Finish 6 to 9 months sooner:** You put your BSN graduation date on your new-grad RN resume and carry a much lighter load during your first year on the floor.',
           '',
-          '# Ready to Lock In {StartDate}?',
-          'Reply with your **unofficial transcripts** for your free Lopes Evaluation and submit your 5-minute application here: **[Concurrent Application](https://apply.gcu.edu/Account/Login?molid=B649)** (select **Non-Degree Seeking Student** -> **Concurrent Enrollment Program: Nursing**, and skip adding colleges).',
+          '# Ready to Lock In {StartDate}? (Priority Registration: {PriorityDeadline})',
+          'Completing your steps by **{PriorityDeadline}** helps us make sure you are placed in class with your fellow classmates from **{College}**. Reply with your **unofficial transcripts** for your free Lopes Evaluation and submit your 5-minute application here: **[Concurrent Application](https://apply.gcu.edu/Account/Login?molid=B649)** (select **Non-Degree Seeking Student** -> **Concurrent Enrollment Program: Nursing**, and skip adding colleges).',
           '',
           'Or book a quick 10-minute call and we can knock it out together: **[Calendly](https://www.calendly.com/gcucoleparker/)**',
           '',
@@ -1113,18 +1120,21 @@
       },
       {
         stage: 'ic',
-        timing: 'Incomplete Steps (Day 21 / T-14d Pre-Start): Friendly deadline urgency before seat closes',
+        timing: 'Incomplete Steps (Day 21 / 3-5d before Priority Reg): Stay in class with {College} classmates!',
         channel: 'Call (v2v/15s VM) + Email + SMS',
-        label: 'IC-4. Day 21 Deadline Push',
-        subject: 'GCU: Registration Closing Soon for {StartDate}',
-        sms: 'Hi {Name}, Cole with GCU! Registration for {StartDate} is closing soon and {MissingItem} is the last item holding up your seat. Want to knock it out today or tomorrow? Grab 5 min here: https://www.calendly.com/gcucoleparker/',
-        vm: 'Hi {Name}, Cole Parker with GCU calling about your {StartDate} start. Registration is closing soon and {MissingItem} is the last piece holding up your seat. Call or text me at 541-555-0199 today or tomorrow so we do not miss your start date!',
+        label: 'IC-4. Priority Reg Push',
+        subject: 'GCU: Priority Registration Deadline ({PriorityDeadline}) for {StartDate}',
+        sms: 'Hi {Name}, Cole with GCU! Our Priority Registration Deadline for {StartDate} is {PriorityDeadline} (so we can make sure you are in class with your fellow {College} classmates), and {MissingItem} is the last item left. Want to knock it out in 5 min? https://www.calendly.com/gcucoleparker/',
+        vm: 'Hi {Name}, Cole Parker with GCU calling about your {StartDate} start. Our Priority Registration Deadline is {PriorityDeadline}, which is how we make sure you get placed in class with your fellow classmates from {College}, and {MissingItem} is the last step left. Call or text me at 541-555-0199 so we can knock it out!',
         body: [
           'Hi {Name},',
           '',
-          'Registration for **{StartDate}** is wrapping up soon, and **{MissingItem}** is the last step holding up your seat.',
+          'Quick heads-up: our **Priority Registration Deadline** for **{StartDate}** is **{PriorityDeadline}**, and **{MissingItem}** is the last step left on your checklist!',
           '',
-          'If you want to stay on track for **{StartDate}**, let\'s knock this out in the next day or two! Reply with any questions or grab 5 minutes on my calendar right here: **[Calendly](https://www.calendly.com/gcucoleparker/)**',
+          '# Why Priority Registration Matters:',
+          '- Wrapping up by **{PriorityDeadline}** allows us to make sure you are placed in class with your fellow classmates from **{College}**.',
+          '',
+          'Let\'s knock out **{MissingItem}** in the next day or two! Reply with any questions or grab 5 minutes on my calendar right here: **[Calendly](https://www.calendly.com/gcucoleparker/)**',
           '',
           'Thanks,'
         ].join('\n')
@@ -1135,14 +1145,14 @@
         channel: 'SMS + Email',
         label: 'IC-5. Day 30 Close-Loop',
         subject: 'GCU: Keep {StartDate} or Move to Next Start?',
-        sms: 'Hi {Name}, Cole from GCU checking in one last time on {StartDate}. Totally zero pressure: do you want to finish {MissingItem} for this start, or would you rather I move your target to the next start season? Either way is completely fine!',
+        sms: 'Hi {Name}, Cole from GCU checking in one last time on {StartDate}. Even past our Priority Registration window, we can still get you in if you want! Totally zero pressure: finish {MissingItem} for {StartDate}, or move your target to the next start season? Either way is totally fine!',
         vm: '',
         body: [
           'Hi {Name},',
           '',
           'Quick, zero-pressure check-in! I know nursing school and life get busy fast.',
           '',
-          'Would you still like to finish **{MissingItem}** and jump into **{StartDate}**, or would it be better to move your target to our next start season instead?',
+          'Even though our Priority Registration window passed, we can still get you enrolled for **{StartDate}** if you want to finish **{MissingItem}** soon. Or if this season is too packed, I am happy to move your target to our next start season instead.',
           '',
           'Just reply with a quick "this start" or "next start" so I know how to best support you!',
           '',
@@ -2824,7 +2834,9 @@
       const orientDt = (document.getElementById('tplOrientDate') ? document.getElementById('tplOrientDate').value.trim() : '');
       if (startDt) out = out.replace(/\{StartDate\}/g, startDt);
       if (missingIt) out = out.replace(/\{MissingItem\}/g, missingIt);
+      const prioDt = (document.getElementById('tplPriorityDate') ? document.getElementById('tplPriorityDate').value.trim() : '');
       if (orientDt) out = out.replace(/\{OrientationDateTime\}/g, orientDt);
+      if (prioDt) out = out.replace(/\{PriorityDeadline\}/g, prioDt);
       return out;
     }
 
