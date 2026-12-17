@@ -361,6 +361,43 @@
     }
     .tpl-pill:hover { border-color: var(--purple); background: var(--purple-soft); }
     .tpl-pill.active { background: var(--purple); color: #fff; border-color: var(--purple); }
+    .stage-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 6px 0 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .stage-pill {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .stage-pill:hover { border-color: var(--purple); color: var(--purple-dark); }
+    .stage-pill.active { background: var(--purple-dark); color: #fff; border-color: var(--purple-dark); }
+    .tpl-meta {
+      background: var(--purple-soft);
+      border: 1px solid rgba(112, 48, 160, 0.22);
+      color: var(--purple-dark);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+    .tpl-scripts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
 
     /* Buttons */
     .actions {
@@ -690,13 +727,15 @@
       <div class="card">
         <div class="card-top">
           <div>
-            <h2 class="card-title" style="font-size:16px;">1-Click Formatted Email Templates (Outlook Style)</h2>
-            <div style="color:var(--muted);font-size:12.5px;">Type a student email and first name, click Open in Outlook, then press Ctrl+V to paste the purple/blue email.</div>
+            <h2 class="card-title" style="font-size:16px;">Student Lifecycle Comms &amp; 1-Click Templates (7 Stages)</h2>
+            <div style="color:var(--muted);font-size:12.5px;">Pick a student lifecycle stage for exact Outlook emails (purple/blue), matching SMS texts, and 15-second voicemails.</div>
           </div>
           <button class="btn" onclick="toggleEl('tplStudio')">Show / Hide</button>
         </div>
         <div id="tplStudio" style="margin-top:8px;">
+          <div class="stage-pills" id="tplStagePills"></div>
           <div class="tpl-pills" id="tplPills"></div>
+          <div id="tplMeta" class="tpl-meta"></div>
           <div class="grid-2" style="gap:10px;margin-bottom:8px;">
             <div class="field" style="margin-bottom:0;">
               <label>To (Student / Partner Email)</label>
@@ -707,19 +746,32 @@
               <input type="text" id="tplFirstName" placeholder="e.g. Sarah" oninput="renderTemplatePreview()" />
             </div>
           </div>
-          <div class="field" style="margin-bottom:8px;">
-            <label>Email Subject</label>
-            <input type="text" id="tplSubject" />
+          <div class="grid-2" style="gap:10px;margin-bottom:8px;">
+            <div class="field" style="margin-bottom:0;">
+              <label>Partner College (optional, fills {College})</label>
+              <input type="text" id="tplCollege" placeholder="e.g. Chemeketa CC" oninput="renderTemplatePreview()" />
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label>Target Start Date (optional, fills {StartDate})</label>
+              <input type="text" id="tplStartDate" placeholder="e.g. June 15" oninput="renderTemplatePreview()" />
+            </div>
           </div>
-          <div id="tplPreview" class="outlook-preview"></div>
-          <div id="tplRawWrap" style="display:none;margin-top:10px;">
-            <label style="display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px;">Edit Draft Markup (# Purple Heading, **Bold**, [Link Text](url))</label>
-            <textarea id="tplRawInput" style="min-height:160px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;" oninput="syncCustomTemplate()"></textarea>
+          <div id="tplEmailBlock">
+            <div class="field" style="margin-bottom:8px;">
+              <label>Email Subject</label>
+              <input type="text" id="tplSubject" />
+            </div>
+            <div id="tplPreview" class="outlook-preview"></div>
+            <div id="tplRawWrap" style="display:none;margin-top:10px;">
+              <label style="display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px;">Edit Draft Markup (# Purple Heading, **Bold**, [Link Text](url))</label>
+              <textarea id="tplRawInput" style="min-height:160px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;" oninput="syncCustomTemplate()"></textarea>
+            </div>
+            <div class="actions">
+              <button class="btn primary" onclick="openCurrentTemplateInOutlook()">Open in Outlook</button>
+              <button class="btn ghost" onclick="toggleEl('tplRawWrap')">Edit Text / Trim Sections</button>
+            </div>
           </div>
-          <div class="actions">
-            <button class="btn primary" onclick="openCurrentTemplateInOutlook()">Open in Outlook</button>
-            <button class="btn ghost" onclick="toggleEl('tplRawWrap')">Edit Text / Trim Sections</button>
-          </div>
+          <div id="tplQuickScripts" class="tpl-scripts-grid"></div>
         </div>
       </div>
 
@@ -860,64 +912,35 @@
       chaseFilter: 'open',
       partnerFilter: 'all',
       celebrated: false,
+      activeStage: 'all',
       activeTemplateIdx: 0,
       customTemplateBody: null
     };
 
+    const LIFECYCLE_STAGES = [
+      { id: 'all', label: 'All Stages' },
+      { id: '1', label: '1. Post-Pres' },
+      { id: '2', label: '2. CEP Setup' },
+      { id: '3', label: '3. Active CEP' },
+      { id: '4', label: '4. Pre-NCLEX' },
+      { id: '5', label: '5. Completer' },
+      { id: '6', label: '6. BSN Launch' },
+      { id: '7', label: '7. Grad' }
+    ];
+
     const COLE_TEMPLATES = [
       {
-        label: 'BSN Enrollment Steps',
-        subject: 'GCU: BSN Enrollment Steps',
-        body: [
-          '{Name},',
-          '',
-          'Here are the steps to enroll:',
-          '',
-          '# Submit your [2026-27 FAFSA](https://studentaid.gov/h/apply-for-aid/fafsa)',
-          '- Make sure to add Grand Canyon University in AZ with school code: **001074** and indicate that you are an undergraduate student.',
-          '- If you want to use Student Loans, make sure to complete: **[Master Promissory Note](https://studentaid.gov/mpn/)** and **[Entrance Counseling](https://studentaid.gov/entrance-counseling/)**.',
-          '- You cannot use Financial Aid if your name on the FAFSA doesn\'t match your name with GCU. To change your GCU name, send 2 forms of ID to me via email. To change your FAFSA name click **[here](https://studentaid.gov/help/incorrect-personal-info)**',
-          '',
-          '# Update your Payment Method: [Finance Hub](https://payment.gcu.edu/paymentform/index)',
-          '- Select: **+ Add a New Payment Method** (bottom left corner of the page)',
-          '- Make sure the card you add is not expiring soon or you\'ll have to repeat these steps.',
-          '',
-          '# Authorization to Charge Form: [E Docs](https://portaledocs.gcu.edu/)',
-          '- Select: **Option One…** | **Continuous Payment** | **Per Course**',
-          '- **Specific Memorandum of Understanding:** Are you getting tuition reimbursement from your Employer? Yes: select the box for RN to BSN | No: skip this section',
-          '- **Card Information:** Enter everything, but before you submit, double check the **LAST FOUR DIGITS** from your card match the Finance Hub (sometimes your device will autofill the first four digits or the whole card number)',
-          '',
-          '# Tuition Deferral Document: [E Docs](https://portaledocs.gcu.edu/) (If you are getting Tuition Reimbursement only)',
-          '- Enter your employer\'s tuition reimbursement policy information.',
-          '- Your tuition charges will be deferred by 45 days after your start date. The Learning Management System fee is not deferrable and will be charged at registration.',
-          '',
-          '# Scholarship Form: [E Docs](https://portaledocs.gcu.edu/)',
-          '- Submit to save on your tuition',
-          '',
-          '# GCU\'s BSN: [Application](https://apply.gcu.edu/Account/Login?molid=B649)',
-          '- **Login:** using a GCU Student Portal account.',
-          '- **General Information:** Update any old information or just click Save & Continue to keep pre-filled information that is correct.',
-          '- **Program Questions:** Select Yes to having an Unencumbered and Unrestricted RN license then enter details.',
-          '- **High School:** Select Yes to self-certify your High School transcript.',
-          '- **College:** Add all the colleges you have attended. Request all official transcripts immediately after submitting your application.',
-          '- **Signature:** Select Yes and sign electronically so you don\'t have to pay for your officials from the listed schools.',
-          '- **Forms:** Click the checkbox in the bottom left corner, then click Save & Continue. (Enrollment Agreement looks like you can digitally sign, but you cannot)',
-          '',
-          '# Practicum:',
-          '- You will be assigned a Field Experience Counselor once you have started your RN to BSN classes who will reach out to you. You can view their contact information on the left-hand side of your GCU Student Portal.',
-          '- **[RN to BSN Practicum FAQs](https://devrow-hosting.s3.us-east-2.amazonaws.com/ssc/conhcp/26CON0037-Updated+OFE+Resources_FAQ.pdf)**',
-          '- **[Preceptor Step by Step Guide](https://devrow-hosting.s3.us-east-2.amazonaws.com/ssc/conhcp/26CON0037_OFE+Resources_GUIDE.pdf)**',
-          '',
-          'If you have any questions, schedule a time with me here to complete these steps together over the phone: **[Calendly](https://www.calendly.com/gcucoleparker/)**',
-          '',
-          'Please reply to let me know when these steps have been completed!'
-        ].join('\n')
-      },
-      {
-        label: 'CEP Application',
-        subject: 'GCU Application Instructions',
+        stage: '1',
+        timing: 'Stage 1 (Day 0 to 1): Send within 24 hours of class presentation',
+        channel: 'Email + SMS',
+        label: '1A. Post-Pres + CEP App',
+        subject: 'GCU Concurrent BSN: Next Steps & Application',
+        sms: 'Hi {Name}, Cole from GCU here! Great meeting your cohort at {College} today. I just emailed your Concurrent Enrollment application steps and the $300/mo option. Text me here with any questions or grab 5 min on my calendar: https://www.calendly.com/gcucoleparker/',
+        vm: '',
         body: [
           'Hi {Name},',
+          '',
+          'It was great meeting you at {College} today! Here is everything you need to get started with GCU\'s Concurrent Enrollment Program and lock in the **$880 per class** rate (saving **$320 per class**).',
           '',
           '# Concurrent Enrollment: [Application Link](https://apply.gcu.edu/Account/Login?molid=B649)',
           '- **Login:** Create a new application',
@@ -925,14 +948,96 @@
           '- **Program Questions:** Select **In Progress** to having an unencumbered and unrestricted RN license.',
           '- **College:** Do not add any schools here (you will add them when you re-apply to GCU as a full-time RN to BSN student)',
           '- **Forms:** Click the checkbox in the bottom left corner, then click Save & Continue. (Enrollment Agreement cannot be signed)',
-          '- **Application Submitted:** After your application is processed by our team, your next step is to complete forms in your [GCU Student Portal](https://gcuportal.gcu.edu//)',
+          '- **Application Submitted:** After your application is processed by our team, I will send your quick portal forms to lock in your spot.',
+          '',
+          '# Payment Options (0% Interest):',
+          '- **Monthly Plan:** **$300** at registration, then **$300 on the 15th** of each month (Option Two on your portal form)',
+          '- **Per Course Plan:** **$880** charged 7 to 10 days before class starts (Option One)',
+          '',
+          'Want to knock this out together in 5 minutes or talk through your schedule? Grab a time here: **[Calendly](https://www.calendly.com/gcucoleparker/)**',
           '',
           'Thanks,'
         ].join('\n')
       },
       {
-        label: 'CEP Portal Forms (A/B)',
+        stage: '1',
+        timing: 'Stage 1 (Day 3): Neutralize cost and "why not wait" objections',
+        channel: 'Call + 15s VM + SMS (Email if asked)',
+        label: '1B. Start Now vs Wait',
+        subject: 'GCU Concurrent BSN: Start Now vs. Waiting',
+        sms: 'Hi {Name}, Cole with GCU checking in after {College}. Any questions on starting a break class at $880 ($300/mo) vs waiting until after graduation ($1,200/class)? Happy to run your numbers anytime: https://www.calendly.com/gcucoleparker/',
+        vm: 'Hi {Name}, this is Cole Parker with Grand Canyon University following up from our presentation at {College}. Just checking if you had any questions on the Concurrent BSN schedule or the $300 monthly plan. Call or text me back at 541-555-0199 whenever you have a minute. Thanks!',
+        body: [
+          'Hi {Name},',
+          '',
+          'Following up from {College}! A lot of students ask whether it makes more sense to take break classes now or wait until after graduation, so here is the quick side-by-side:',
+          '',
+          '# Why Students Start During Breaks:',
+          '- **Save $320 per class:** Concurrent classes are **$880/class** vs. **$1,200/class** after graduation (taking 6 classes saves **$1,920** total).',
+          '- **Predictable payments:** **$300/month** at 0% interest while taking classes only during your winter and summer breaks.',
+          '- **Finish 6 to 9 months sooner:** You put your BSN graduation date on your new-grad RN resume and carry a much lighter load during your first year on the floor.',
+          '',
+          '# Ready to Lock In {StartDate}?',
+          'Start your 5-minute application here: **[Concurrent Application](https://apply.gcu.edu/Account/Login?molid=B649)** (choose **Non-Degree Seeking Student** -> **Concurrent Enrollment Program: Nursing**, and skip adding colleges).',
+          '',
+          'Or book a quick 10-minute call and we can walk through it together: **[Calendly](https://www.calendly.com/gcucoleparker/)**',
+          '',
+          'Thanks,'
+        ].join('\n')
+      },
+      {
+        stage: '1',
+        timing: 'Stage 1 (Day 7): Batch 5-15 students to finish App, MOU, SIRF & ATC live',
+        channel: 'Email + SMS',
+        label: '1C. Paperwork Party Zoom',
+        subject: 'GCU: 20-Minute Paperwork Party ({StartDate})',
+        sms: 'Hi {Name}, Cole from GCU! I am hosting a quick 20-min Paperwork Party on Zoom so we can knock out your GCU app, payment plan, and {College} MOU together in one shot. Want the link?',
+        vm: '',
+        body: [
+          'Hi {Name},',
+          '',
+          'To make getting set up for {StartDate} super easy, I am hosting a quick **20-minute GCU Paperwork Party on Zoom**.',
+          '',
+          '# What We Will Knock Out Together:',
+          '- Submitting your **Concurrent Enrollment Application** (avoiding the tricky checkboxes)',
+          '- Setting up your **Finance Hub** and **Authorization to Charge** ($300/mo or $880 per course)',
+          '- Completing your **SIRF** and **{College} Scholarship MOU** (both sides!)',
+          '',
+          '# Join Details:',
+          '- **What to have handy:** A laptop or phone, plus the card you want on file for class registration.',
+          '- Reply to this email and I will send the Zoom link, or grab a quick 1-on-1 slot here instead: **[Calendly](https://www.calendly.com/gcucoleparker/)**',
+          '',
+          'See you there!'
+        ].join('\n')
+      },
+      {
+        stage: '1',
+        timing: 'Stage 1 (Day 14): Low-pressure close-loop before break window closes',
+        channel: 'SMS + Email',
+        label: '1D. Break Close-Loop',
+        subject: 'GCU: Checking in for {StartDate}',
+        sms: 'Hi {Name}, Cole with GCU checking in one last time before {StartDate} registration wraps up. Would you like to grab a spot for this break, or should I check back in before your next break? Either way is totally fine!',
+        vm: '',
+        body: [
+          'Hi {Name},',
+          '',
+          'Just checking in before we wrap up registration for {StartDate}!',
+          '',
+          'If you still want to jump in for this break at the **$880** concurrent rate, reply here or grab a quick slot on my calendar and we will get everything submitted fast: **[Calendly](https://www.calendly.com/gcucoleparker/)**',
+          '',
+          'If this break is too packed and you would rather wait for the next break window, just let me know and I will circle back then.',
+          '',
+          'Thanks,'
+        ].join('\n')
+      },
+      {
+        stage: '2',
+        timing: 'Stage 2 (App Processed): Send Finance Hub, ATC Option A/B, SIRF & MOU steps',
+        channel: 'Email + SMS',
+        label: '2A. CEP Portal Forms (A/B)',
         subject: 'GCU: Enrollment Forms',
+        sms: 'Hi {Name}, your GCU Student Portal should be ready! I just emailed the quick steps for your Finance Hub, payment plan ($300/mo or $880), SIRF, and {College} MOU (make sure to sign both sides). Text me if anything looks confusing!',
+        vm: '',
         body: [
           'Hi {Name},',
           '',
@@ -945,7 +1050,7 @@
           '- Make sure the card you add is not expiring soon or you\'ll have to repeat these steps.',
           '',
           '# 2. Authorization to Charge Form: [E Docs](https://portaledocs.gcu.edu/) (Choose A or B)',
-          '- **A. Per Course ($880 7-10 days before the start date):** Select: **Option One…** | **Continuous Payment** | **Per Course**',
+          '- **A. Per Course ($880 7 to 10 days before the start date):** Select: **Option One…** | **Continuous Payment** | **Per Course**',
           '- **B. Monthly ($300 to register, then $300 charged on the 15th of each month):** Select: **Option Two** | **Once per month…** | enter **300** | select the month after your start date',
           '- For both: **SKIP** the Specific Memorandum of Understanding (for RNs only)',
           '- For both: Enter card information and double check that the digits are the **LAST FOUR** from your card (sometimes your device will autofill the first four digits)',
@@ -955,14 +1060,67 @@
           '- Select: **I wish to grant…** | **Organization** | **Other:** | type: **Concurrent BSN** | **All**',
           '- Enter your partner college nursing contact info (skip any field without an asterisk*).',
           '',
+          '# 4. {College} Scholarship MOU (Attached)',
+          '- Please complete **BOTH sides** (page 1 and page 2) and email it back to me.',
+          '',
           'Please reply to this email to let me know once you have completed these forms!',
           '',
           'Thanks,'
         ].join('\n')
       },
       {
-        label: 'First Day of Class',
+        stage: '2',
+        timing: 'Stage 2 (Blocker Fix): Student picked one-time ATC instead of Monthly ($300)',
+        channel: 'Call + 15s VM + SMS + Email',
+        label: '2B. ATC Fix (Monthly)',
+        subject: 'GCU: Authorization to Charge Update',
+        sms: 'Hi {Name}, Cole with GCU checking in on your Concurrent Enrollment setup for {College}. Quick update needed on your payment form so you stay on the $300/mo plan for {StartDate}. I just emailed the 30-second fix!',
+        vm: 'Hi {Name}, this is Cole Parker with Grand Canyon University calling about your {StartDate} Concurrent class. We just need a quick fix on your Authorization to Charge form so we can lock in your registration. Call or text me back at 541-555-0199. Thanks!',
+        body: [
+          'Hi {Name},',
+          '',
+          'You selected a one-time payment rather than the monthly option. Please update your **[Authorization to Charge Form](https://portaledocs.gcu.edu/)** using these steps:',
+          '- Select: **Option Two** | **Once per month…** | select: **300** | select the month after your start date',
+          '- **SKIP** the Specific Memorandum of Understanding (for RNs only)',
+          '- Enter card information and double check that the digits are the **LAST FOUR** from your card (sometimes your device will autofill the first four digits)',
+          '',
+          'Please let me know once this has been resubmitted. Thanks!'
+        ].join('\n')
+      },
+      {
+        stage: '2',
+        timing: 'Stage 2 (7-10 Days Pre-Start): Confirm registration & prevent card declines',
+        channel: 'Email + SMS',
+        label: '2C. Pre-Start Ready Check',
+        subject: 'GCU: You Are Registered for {StartDate}!',
+        sms: 'Hi {Name}, Cole from GCU! You are all set for {StartDate}. Just a quick heads-up to make sure your card on file is ready before billing runs, and keep an eye out for my First Day cheat sheet on Monday. Reach out anytime!',
+        vm: '',
+        body: [
+          'Hi {Name},',
+          '',
+          'You are officially registered for your **{StartDate}** GCU class! Here are two quick things to know before Monday:',
+          '',
+          '# Payment & Card Check:',
+          '- If you chose **Per Course**, your card on file in **[Finance Hub](https://payment.gcu.edu/paymentform/index)** will be billed **$880** about 7 to 10 days before class starts.',
+          '- If you chose **Monthly**, your **$300** monthly payment runs on the **15th** of each month.',
+          '',
+          '# Get Ready for Halo:',
+          '- Your class opens on Monday morning inside your **[GCU Student Portal](https://gcuportal.gcu.edu//)** under **My Courses**.',
+          '- Quick walkthrough before day one: **[Halo Tutorial Playlist](https://www.youtube.com/watch?v=x3xN7EDjgmk&list=PLIP5_iaUyziWSVtqW24nLte2zvyzK6H98)**',
+          '',
+          'I will send a quick First Day of Class cheat sheet on Monday morning. Reach out if you need anything before then!',
+          '',
+          'Thanks,'
+        ].join('\n')
+      },
+      {
+        stage: '3',
+        timing: 'Stage 3 (Monday Start #1): Halo access, drop/refund rule & 6-post rhythm',
+        channel: 'Email + Short SMS',
+        label: '3A. First Day of Class',
         subject: 'GCU: First Day of Class',
+        sms: 'Happy first day of class, {Name}! I just emailed my quick First Day cheat sheet (including the 6-post rhythm and midnight AZ time reminder). Text me if you have any trouble getting into Halo today. You got this!',
+        vm: '',
         body: [
           '{Name},',
           '',
@@ -1002,16 +1160,196 @@
         ].join('\n')
       },
       {
-        label: 'Study.com Options',
+        stage: '3',
+        timing: 'Stage 3 (Friday of Week 1): Quick pulse check to catch Halo friction early',
+        channel: 'SMS Only',
+        label: '3B. Week 1 Pulse (SMS)',
+        subject: '',
+        sms: 'Hey {Name}, Cole from GCU checking in! How did Week 1 go in Halo? Let me know if anything felt bumpy or if you need anything from me.',
+        vm: '',
+        body: ''
+      },
+      {
+        stage: '3',
+        timing: 'Stage 3 (As Needed): Fast, zero-awkwardness card decline fix',
+        channel: 'Email + SMS',
+        label: '3C. Card Declined Fix',
+        subject: 'GCU: Quick Payment Update',
+        sms: 'Hi {Name}, Cole with GCU. Heads up: your card on file declined for class today. You can swap cards or make the payment in Finance Hub whenever you get a minute. Text me if you need any help!',
+        vm: '',
+        body: [
+          'Hi {Name},',
+          '',
+          'Your Student Services Counselor let me know that your card was declined for class today. Do you want to use a different card or make a payment on your own in the **[Finance Hub](https://payment.gcu.edu/paymentform/index)** of your GCU Student Portal?',
+          '',
+          'If you have any questions or want to update your payment plan, let me know and I can help right away.',
+          '',
+          'Thanks,'
+        ].join('\n')
+      },
+      {
+        stage: '3',
+        timing: 'Stage 3 (5 Weeks Before Next Break): Keep winter/summer break classes rolling',
+        channel: 'Email + SMS',
+        label: '3D. Next Break Check-In',
+        subject: 'GCU: Ready for Your {StartDate} Break Class?',
+        sms: 'Hi {Name}, Cole from GCU! Hope your term at {College} is going great. Planning to jump into your {StartDate} break class? Reply yes or let me know if you want to tweak your schedule!',
+        vm: '',
+        body: [
+          'Hi {Name},',
+          '',
+          'Hope this term at {College} is going well!',
+          '',
+          'Your next break window (**{StartDate}**) is right around the corner. Let me know if you are planning to take 1 or 2 Concurrent classes during this break at the **$880/class** rate so we make sure your schedule and payment plan are all lined up.',
+          '',
+          'Reply here or grab a quick 5-minute slot if you want to adjust your schedule: **[Calendly](https://www.calendly.com/gcucoleparker/)**',
+          '',
+          'Thanks,'
+        ].join('\n')
+      },
+      {
+        stage: '4',
+        timing: 'Stage 4 (Month 12): Halfway ADN milestone to prevent Completer ghosting',
+        channel: 'Email + SMS',
+        label: '4A. Mo 12 Halfway Check-In',
+        subject: 'GCU: Halfway to Your RN + BSN Progress',
+        sms: 'Hey {Name}, Cole from GCU! Congrats on hitting the halfway point at {College}. Every concurrent class you knock out now is $320 saved and 5 weeks off your BSN later. Keep crushing it, text me anytime!',
+        vm: '',
+        body: [
+          'Hi {Name},',
+          '',
+          'Congrats on making it halfway through your nursing program at {College}!',
+          '',
+          'You are already ahead of the game: every Concurrent class you knock out now saves you **$320** and cuts 5 weeks off your BSN finish line after graduation.',
+          '',
+          'Nothing you need to do today, just wanted to cheer you on and let you know I am here whenever you have questions about your next break class or your BSN plan after graduation!',
+          '',
+          'Thanks,'
+        ].join('\n')
+      },
+      {
+        stage: '4',
+        timing: 'Stage 4 (Month 16 / 60-90 Days Pre-Grad): Free Lopes Eval & FAFSA heads-up',
+        channel: 'Call + 15s VM + Email + SMS',
+        label: '4B. Mo 16 Pre-Grad Eval',
+        subject: 'GCU: Your BSN Finish Plan (Free Transcript Check)',
+        sms: 'Hi {Name}, Cole from GCU! Congrats on the home stretch at {College}. Want me to map out your exact remaining BSN classes and finish date before NCLEX gets crazy? Send unofficial transcripts or grab 10 min here: https://www.calendly.com/gcucoleparker/',
+        vm: 'Hi {Name}, this is Cole Parker with Grand Canyon University! Congrats on being in the home stretch at {College}. Whenever you have a minute, I would love to run a free transcript evaluation so you know your exact BSN class count and finish date after NCLEX. Call or text me at 541-555-0199. Thanks!',
+        body: [
+          'Hi {Name},',
+          '',
+          'You are officially in the home stretch at {College}, congrats!',
+          '',
+          'Before graduation and NCLEX get busy, we can map out your exact remaining RN to BSN classes, graduation date, and potential Pell Grant / employer reimbursement costs in about 10 minutes.',
+          '',
+          '# 2 Easy Things You Can Do Early (Zero Commitment):',
+          '- **Send Unofficial Transcripts:** Reply to this email with unofficial PDFs/screenshots from any college you have attended so I can run a free **Lopes Credit Evaluation** and see if you are close to the **9-class minimum**.',
+          '- **Check FAFSA Early:** When you are ready, submit the **[2026-27 FAFSA](https://studentaid.gov/h/apply-for-aid/fafsa)** with GCU school code **001074** (3rd-year undergraduate) to see if you qualify for up to **$7,395** in Pell Grant funds.',
+          '',
+          'Grab a quick 10-minute slot whenever you have a breather: **[Calendly](https://www.calendly.com/gcucoleparker/)**',
+          '',
+          'Rooting for you this final stretch!'
+        ].join('\n')
+      },
+      {
+        stage: '4',
+        timing: 'Stage 4 (Graduation / NCLEX Week): Pure goodwill, zero sales pitch',
+        channel: 'SMS Only',
+        label: '4C. NCLEX Good Luck (SMS)',
+        subject: '',
+        sms: 'Hey {Name}, Cole from GCU! Huge congrats on finishing {College} and good luck on your NCLEX! Text me when you get that PASS so I can celebrate with you. You got this!',
+        vm: '',
+        body: ''
+      },
+      {
+        stage: '5',
+        timing: 'Stage 5 (NCLEX Passed): Convert into Start Credit #2 on the next Monday',
+        channel: 'Call + 15s VM + Email + SMS',
+        label: '5A. Post-NCLEX Re-Enroll',
+        subject: 'GCU: Finishing your RN to BSN',
+        sms: 'Huge congrats on passing your NCLEX, {Name}!! Ready to map out your remaining RN-to-BSN classes and lock in your {StartDate} start date? Grab 10 minutes here: https://www.calendly.com/gcucoleparker/',
+        vm: 'Hi {Name}, this is Cole Parker with Grand Canyon University calling to say huge congrats on passing your NCLEX and becoming an RN! Whenever you are ready, let us map out your remaining BSN classes and lock in your Monday start date. Call or text me at 541-555-0199. Congrats again!',
+        body: [
+          'Hi {Name},',
+          '',
+          'Congrats on passing your NCLEX!',
+          '',
+          'To graduate as quickly as possible, we can get your full-time RN to BSN scheduled for **{StartDate}** right after your concurrent class wraps up.',
+          '',
+          'To get re-enrolled for your remaining classes (and review your FAFSA / employer tuition reimbursement options), grab a quick time on my calendar here: **[Calendly](https://www.calendly.com/gcucoleparker/)**',
+          '',
+          'Thanks,'
+        ].join('\n')
+      },
+      {
+        stage: '5',
+        timing: 'Stage 5 (Master Steps): Trim out MPN/EC or Tuition Deferral if not needed',
+        channel: 'Email',
+        label: '5B. BSN Enrollment Steps',
+        subject: 'GCU: BSN Enrollment Steps',
+        sms: 'Hi {Name}, great chatting today! I just emailed your complete GCU RN-to-BSN enrollment checklist for {StartDate}. Reply or text me anytime if you hit a snag on any step!',
+        vm: '',
+        body: [
+          '{Name},',
+          '',
+          'Here are the steps to enroll for {StartDate}:',
+          '',
+          '# Submit your [2026-27 FAFSA](https://studentaid.gov/h/apply-for-aid/fafsa)',
+          '- Make sure to add Grand Canyon University in AZ with school code: **001074** and indicate that you are an undergraduate student.',
+          '- If you want to use Student Loans, make sure to complete: **[Master Promissory Note](https://studentaid.gov/mpn/)** and **[Entrance Counseling](https://studentaid.gov/entrance-counseling/)**.',
+          '- You cannot use Financial Aid if your name on the FAFSA doesn\'t match your name with GCU. To change your GCU name, send 2 forms of ID to me via email. To change your FAFSA name click **[here](https://studentaid.gov/help/incorrect-personal-info)**',
+          '',
+          '# Update your Payment Method: [Finance Hub](https://payment.gcu.edu/paymentform/index)',
+          '- Select: **+ Add a New Payment Method** (bottom left corner of the page)',
+          '- Make sure the card you add is not expiring soon or you\'ll have to repeat these steps.',
+          '',
+          '# Authorization to Charge Form: [E Docs](https://portaledocs.gcu.edu/)',
+          '- Select: **Option One…** | **Continuous Payment** | **Per Course**',
+          '- **Specific Memorandum of Understanding:** Are you getting tuition reimbursement from your Employer? Yes: select the box for RN to BSN | No: skip this section',
+          '- **Card Information:** Enter everything, but before you submit, double check the **LAST FOUR DIGITS** from your card match the Finance Hub (sometimes your device will autofill the first four digits or the whole card number)',
+          '',
+          '# Tuition Deferral Document: [E Docs](https://portaledocs.gcu.edu/) (If you are getting Tuition Reimbursement only)',
+          '- Enter your employer\'s tuition reimbursement policy information.',
+          '- Your tuition charges will be deferred by 45 days after your start date. The Learning Management System fee is not deferrable and will be charged at registration.',
+          '',
+          '# Scholarship Form: [E Docs](https://portaledocs.gcu.edu/)',
+          '- Submit to save on your tuition',
+          '',
+          '# GCU\'s BSN: [Application](https://apply.gcu.edu/Account/Login?molid=B649)',
+          '- **Login:** using a GCU Student Portal account.',
+          '- **General Information:** Update any old information or just click Save & Continue to keep pre-filled information that is correct.',
+          '- **Program Questions:** Select Yes to having an Unencumbered and Unrestricted RN license then enter details.',
+          '- **High School:** Select Yes to self-certify your High School transcript.',
+          '- **College:** Add all the colleges you have attended. Request all official transcripts immediately after submitting your application (email to **schooltranscripts@gcu.edu**).',
+          '- **Signature:** Select Yes and sign electronically so you don\'t have to pay for your officials from the listed schools.',
+          '- **Forms:** Click the checkbox in the bottom left corner, then click Save & Continue. (Enrollment Agreement looks like you can digitally sign, but you cannot)',
+          '',
+          '# Practicum:',
+          '- You will be assigned a Field Experience Counselor once you have started your RN to BSN classes who will reach out to you. You can view their contact information on the left-hand side of your GCU Student Portal.',
+          '- **[RN to BSN Practicum FAQs](https://devrow-hosting.s3.us-east-2.amazonaws.com/ssc/conhcp/26CON0037-Updated+OFE+Resources_FAQ.pdf)**',
+          '- **[Preceptor Step by Step Guide](https://devrow-hosting.s3.us-east-2.amazonaws.com/ssc/conhcp/26CON0037_OFE+Resources_GUIDE.pdf)**',
+          '',
+          'If you have any questions, schedule a time with me here to complete these steps together over the phone: **[Calendly](https://www.calendly.com/gcucoleparker/)**',
+          '',
+          'Please reply to let me know when these steps have been completed!'
+        ].join('\n')
+      },
+      {
+        stage: '5',
+        timing: 'Stage 5 (Secondary Option): Share after GCU info when UD electives help hit 9 classes',
+        channel: 'Email',
+        label: '5C. Study.com Options',
         subject: 'GCU: Enrollment Steps & Study.com',
+        sms: '',
+        vm: '',
         body: [
           '{Name},',
           '',
           '# Study.com:',
-          'For a bachelor\'s degree, you must meet many credit requirements: **120 total credits**, **36 upper division**, completion/transfer of major/core classes, and a minimum residency requirement of **30 credits**. With GCU\'s BSN, Study.com can be a great resource to save students time and money on the path to graduation.',
+          'For a bachelor\'s degree, you must meet four credit requirements: **120 total credits**, **36 upper division**, completion/transfer of major/core classes, and a minimum residency requirement of **30 credits** (9 classes). With GCU\'s BSN, Study.com can be a great resource to save students time and money on the path to graduation.',
           '',
           '- **Upper Division Elective Options:** Health 303: Organization & Management, Health 307: Delivery Systems, Health 310: Human Resource Management',
-          '- **How it Works:** ~$235 Monthly Membership | Multiple classes per month | Once complete, request official transcripts be sent to GCU and cancel membership',
+          '- **How it Works:** ~$235 Monthly Membership | Multiple classes per month | Once complete, request official transcripts be sent to GCU (**schooltranscripts@gcu.edu**) and cancel membership',
           '- **Transferability:** Check **[GCU Transfer Search](https://transfersearch.gcu.edu/SSTP/#/course-search)** & Study.com\'s Transfer List (double check before starting, or ask me)',
           '- **Potential Discounts:** Code: **COLLEGE20** | Or try creating an account without entering your card information then wait for Study.com to send a discount code to you via email.',
           '',
@@ -1021,48 +1359,100 @@
         ].join('\n')
       },
       {
-        label: 'ATC Fix (Monthly)',
-        subject: 'GCU: Authorization to Charge Update',
+        stage: '5',
+        timing: 'Stage 5 (<= 14 Days / Transcripts Stall or 30-90d Drift): Urgent countdown & transcripts',
+        channel: 'Call + 15s VM + SMS + Email',
+        label: '5D. Transcripts / Stall Push',
+        subject: 'GCU: Last Step for {StartDate}',
+        sms: 'Hi {Name}, quick check-in from Cole at GCU. Your {StartDate} BSN start is coming up fast and official transcripts / final portal docs are the last piece holding up registration. Text me back here or grab 5 min so we keep your spot: https://www.calendly.com/gcucoleparker/',
+        vm: 'Hi {Name}, this is Cole Parker with Grand Canyon University calling about your {StartDate} RN to BSN start. We are super close, we just need to wrap up your last registration item so we keep your Monday spot. Call or text me back at 541-555-0199. Thanks!',
         body: [
           'Hi {Name},',
           '',
-          'You selected a one-time payment rather than the monthly option. Please update your **[Authorization to Charge Form](https://portaledocs.gcu.edu/)** using these steps:',
-          '- Select: **Option Two** | **Once per month…** | select: **300** | select the month after your start date',
-          '- **SKIP** the Specific Memorandum of Understanding (for RNs only)',
-          '- Enter card information and double check that the digits are the **LAST FOUR** from your card (sometimes your device will autofill the first four digits)',
+          'Your **{StartDate}** RN to BSN start date is coming up fast and we are just waiting on your final items to lock in registration.',
           '',
-          'Please let me know once this has been resubmitted. Thanks!'
-        ].join('\n')
-      },
-      {
-        label: 'Official Transcripts',
-        subject: 'GCU: Transcripts Needed',
-        body: [
-          'Hi {Name},',
-          '',
-          'As an individual counselor, I cannot receive official transcripts. They should be requested directly from your school(s) to be sent to Grand Canyon University.',
-          '',
-          '- If the transcripts need to be sent via email, enter **schooltranscripts@gcu.edu**.',
+          '# Official Transcripts Reminder:',
+          '- As an individual counselor, I cannot receive official transcripts. They should be requested directly from your school(s) to be sent to Grand Canyon University.',
+          '- If the transcripts need to be sent via email, enter **schooltranscripts@gcu.edu** (and forward me the confirmation email if you already requested them!).',
           '- Unofficial transcripts sent to me are totally fine for your initial evaluation.',
           '',
-          'Please let me know once you have requested them (or forward me the confirmation email)!',
+          '# Quick Portal Links:',
+          '- **[E Docs](https://portaledocs.gcu.edu/)** | **[Finance Hub](https://payment.gcu.edu/paymentform/index)** | **[2026-27 FAFSA](https://studentaid.gov/h/apply-for-aid/fafsa)** (code **001074**)',
+          '',
+          'Grab 5 minutes with me here if you want to knock this out together: **[Calendly](https://www.calendly.com/gcucoleparker/)**',
           '',
           'Thanks,'
         ].join('\n')
       },
       {
-        label: 'Post-NCLEX Re-Enroll',
-        subject: 'GCU: Finishing your RN to BSN',
+        stage: '5',
+        timing: 'Stage 5 (30-90+ Days Post-NCLEX Drift): Warm re-activation with 365-day ease + Pell',
+        channel: 'Email + SMS',
+        label: '5E. Drifting Completer',
+        subject: 'GCU: Quick Check-In on Your Remaining BSN Classes',
+        sms: 'Hey {Name}, Cole from GCU! Hope new-grad RN life is treating you well. No rush at all, just checking if you want me to send a fresh finish date and cost/Pell estimate for your remaining BSN classes? Text me anytime!',
+        vm: '',
         body: [
           'Hi {Name},',
           '',
-          'Congrats on passing your NCLEX!',
+          'Hope the transition into your RN role is going well!',
           '',
-          'To graduate as quickly as possible, we can get your full-time RN to BSN scheduled for the next Monday start date right after your concurrent class wraps up.',
+          'Wanted to send a quick, no-pressure check-in on your remaining GCU RN to BSN classes. Because you already completed Concurrent classes with us, you are much closer to the finish line than most new RNs, and re-enrolling within a year of your last class keeps the paperwork extra simple.',
           '',
-          'To get re-enrolled for your remaining classes, grab a quick time on my calendar here: **[Calendly](https://www.calendly.com/gcucoleparker/)**',
+          '# Quick Reminder of Your Funding Options:',
+          '- **Pell Grant:** Up to **$7,395** (FAFSA school code **001074**)',
+          '- **Employer Tuition Reimbursement:** 45-day tuition deferral available so you can get reimbursed per class',
+          '',
+          'Even if you want to start a couple months out, I am happy to send over a fresh schedule and exact out-of-pocket estimate. Reply here or grab 10 minutes anytime: **[Calendly](https://www.calendly.com/gcucoleparker/)**',
           '',
           'Thanks,'
+        ].join('\n')
+      },
+      {
+        stage: '6',
+        timing: 'Stage 6 (Start #2 Launch): Welcome back as full-time BSN + SSC & Practicum handoff',
+        channel: 'Email + SMS',
+        label: '6A. BSN Launch & Practicum',
+        subject: 'GCU: Welcome Back & First Day of Full-Time BSN!',
+        sms: 'Welcome back to GCU, {Name}! Happy first day of your full-time BSN. Keep an eye out for your Field Experience Counselor email about your practicum preceptor, and text me anytime if you need anything this week!',
+        vm: '',
+        body: [
+          '{Name},',
+          '',
+          'Happy Monday and welcome back to GCU as a full-time RN to BSN student!',
+          '',
+          'You already know the Halo drill from Concurrent Enrollment (6 participation posts across 3 days, midnight AZ time), so here are the two new things to keep on your radar as a full-time BSN student:',
+          '',
+          '# 1. Your Student Services Counselor (SSC):',
+          '- Your SSC is your go-to for schedule adjustments, drops, and billing once you are in class. Their contact info is on the left side of your **[GCU Student Portal](https://gcuportal.gcu.edu//)** under **My Counselors**.',
+          '- Reminder: If you ever need to drop a class, contact your SSC **before posting in Halo** for a 100% refund.',
+          '',
+          '# 2. Your Practicum (NRS-465) & Field Experience Counselor:',
+          '- You will be assigned a **Field Experience Counselor** who will reach out to help you set up your preceptor early so there is zero scramble at the end.',
+          '- **[RN to BSN Practicum FAQs](https://devrow-hosting.s3.us-east-2.amazonaws.com/ssc/conhcp/26CON0037-Updated+OFE+Resources_FAQ.pdf)**',
+          '- **[Preceptor Step by Step Guide](https://devrow-hosting.s3.us-east-2.amazonaws.com/ssc/conhcp/26CON0037_OFE+Resources_GUIDE.pdf)**',
+          '',
+          'Reach out anytime if anything comes up. You are on the home stretch to your BSN!'
+        ].join('\n')
+      },
+      {
+        stage: '7',
+        timing: 'Stage 7 (Final Class / BSN Grad): Celebrate & spark warm cohort/unit referrals',
+        channel: 'Email + SMS',
+        label: '7A. BSN Grad & Referrals',
+        subject: 'Huge Congrats on Your BSN, {Name}!',
+        sms: 'HUGE congrats on earning your BSN, {Name}!! Going all the way from {College} to BSN is awesome. If any friends in the nursing program or coworkers ever ask about GCU, send them my way anytime. So proud of you!',
+        vm: '',
+        body: [
+          'Hi {Name},',
+          '',
+          'HUGE congratulations on finishing your BSN at Grand Canyon University!',
+          '',
+          'Watching you go all the way from your nursing cohort at {College} through Concurrent classes, passing NCLEX, and now earning your BSN is seriously the best part of my job.',
+          '',
+          'If any friends back in the {College} nursing program (or coworkers on your unit) ever ask how you knocked out your BSN so fast, feel free to pass along my number (**541-555-0199**) or **[Calendly](https://www.calendly.com/gcucoleparker/)**. I will make sure they are taken care of!',
+          '',
+          'Congrats again, BSN! Go \'Lopes!'
         ].join('\n')
       }
     ];
@@ -2193,10 +2583,32 @@
         .trim();
     }
 
+    function renderStagePills() {
+      const el = document.getElementById('tplStagePills');
+      if (!el) return;
+      el.innerHTML = LIFECYCLE_STAGES.map(s => {
+        const lbl = s.id === 'all' ? ('All Stages (' + COLE_TEMPLATES.length + ')') : s.label;
+        return '<button class="stage-pill ' + (s.id === STATE.activeStage ? 'active' : '') + '" onclick="selectLifecycleStage(\'' + s.id + '\')">' + esc(lbl) + '</button>';
+      }).join('');
+    }
+
+    function selectLifecycleStage(stageId) {
+      STATE.activeStage = stageId;
+      const matches = COLE_TEMPLATES.map((t, i) => ({ t, i })).filter(x => stageId === 'all' || x.t.stage === stageId);
+      if (matches.length && !matches.some(x => x.i === STATE.activeTemplateIdx)) {
+        STATE.activeTemplateIdx = matches[0].i;
+        STATE.customTemplateBody = null;
+      }
+      renderTemplatePills();
+      renderTemplatePreview();
+    }
+
     function renderTemplatePills() {
+      renderStagePills();
       const el = document.getElementById('tplPills');
       if (!el) return;
-      el.innerHTML = COLE_TEMPLATES.map((t, i) =>
+      const visible = COLE_TEMPLATES.map((t, i) => ({ t, i })).filter(x => STATE.activeStage === 'all' || x.t.stage === STATE.activeStage);
+      el.innerHTML = visible.map(({ t, i }) =>
         '<button class="tpl-pill ' + (i === STATE.activeTemplateIdx ? 'active' : '') + '" onclick="selectTemplate(' + i + ')">' + esc(t.label) + '</button>'
       ).join('');
     }
@@ -2208,22 +2620,75 @@
       renderTemplatePreview();
     }
 
+    function fillTemplatePlaceholders(text) {
+      let out = sanitizeNoEmDashes(text || '');
+      const fname = (document.getElementById('tplFirstName') ? document.getElementById('tplFirstName').value.trim() : '');
+      const college = (document.getElementById('tplCollege') ? document.getElementById('tplCollege').value.trim() : '');
+      const startDt = (document.getElementById('tplStartDate') ? document.getElementById('tplStartDate').value.trim() : '');
+      if (fname) out = out.replace(/\{Name\}/g, fname);
+      if (college) out = out.replace(/\{College\}/g, college);
+      if (startDt) out = out.replace(/\{StartDate\}/g, startDt);
+      return out;
+    }
+
     function getActiveTemplateText() {
       const tpl = COLE_TEMPLATES[STATE.activeTemplateIdx] || COLE_TEMPLATES[0];
-      const base = STATE.customTemplateBody !== null ? STATE.customTemplateBody : tpl.body;
-      const fname = (document.getElementById('tplFirstName') ? document.getElementById('tplFirstName').value.trim() : '');
-      return fname ? base.replace(/\{Name\}/g, fname) : base;
+      const base = STATE.customTemplateBody !== null ? STATE.customTemplateBody : (tpl.body || '');
+      return fillTemplatePlaceholders(base);
     }
 
     function renderTemplatePreview() {
       const tpl = COLE_TEMPLATES[STATE.activeTemplateIdx] || COLE_TEMPLATES[0];
+      const metaEl = document.getElementById('tplMeta');
+      const emailBlock = document.getElementById('tplEmailBlock');
       const subjEl = document.getElementById('tplSubject');
       const rawEl = document.getElementById('tplRawInput');
       const prevEl = document.getElementById('tplPreview');
+      const scriptsEl = document.getElementById('tplQuickScripts');
       if (!prevEl) return;
-      if (subjEl) subjEl.value = tpl.subject;
-      if (rawEl && STATE.customTemplateBody === null) rawEl.value = tpl.body;
-      prevEl.innerHTML = renderColeEmailBody(getActiveTemplateText());
+
+      if (metaEl) {
+        metaEl.textContent = (tpl.timing || '') + (tpl.channel ? '  |  Best channel: ' + tpl.channel : '');
+      }
+
+      const hasEmail = Boolean(tpl.body && tpl.body.trim());
+      if (emailBlock) emailBlock.style.display = hasEmail ? 'block' : 'none';
+      if (hasEmail) {
+        if (subjEl) subjEl.value = fillTemplatePlaceholders(tpl.subject || '');
+        if (rawEl && STATE.customTemplateBody === null) rawEl.value = tpl.body;
+        prevEl.innerHTML = renderColeEmailBody(getActiveTemplateText());
+      }
+
+      if (scriptsEl) {
+        const blocks = [];
+        if (tpl.sms) {
+          const smsTxt = fillTemplatePlaceholders(tpl.sms);
+          const smsIdx = regCopy(smsTxt);
+          blocks.push(
+            '<div class="script-box">' +
+              '<div class="script-label">Matching SMS Text</div>' +
+              '<div class="script-text">' + esc(smsTxt) + '</div>' +
+              '<div class="actions" style="margin-top:8px;">' +
+                '<button class="btn primary" onclick="copyCached(' + smsIdx + ',\'plain\',\'Copied SMS text!\')">Copy SMS</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }
+        if (tpl.vm) {
+          const vmTxt = fillTemplatePlaceholders(tpl.vm);
+          const vmIdx = regCopy(vmTxt);
+          blocks.push(
+            '<div class="script-box">' +
+              '<div class="script-label">15-Second Voicemail Script</div>' +
+              '<div class="script-text">' + esc(vmTxt) + '</div>' +
+              '<div class="actions" style="margin-top:8px;">' +
+                '<button class="btn" onclick="copyCached(' + vmIdx + ',\'plain\',\'Copied 15-sec voicemail!\')">Copy 15s Voicemail</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }
+        scriptsEl.innerHTML = blocks.join('');
+      }
     }
 
     function syncCustomTemplate() {
@@ -2237,7 +2702,7 @@
       const subjEl = document.getElementById('tplSubject');
       const tpl = COLE_TEMPLATES[STATE.activeTemplateIdx] || COLE_TEMPLATES[0];
       const toVal = toEl ? toEl.value.trim() : '';
-      const subjVal = subjEl && subjEl.value.trim() ? subjEl.value.trim() : tpl.subject;
+      const subjVal = subjEl && subjEl.value.trim() ? subjEl.value.trim() : fillTemplatePlaceholders(tpl.subject || '');
       openInOutlook(toVal, subjVal, getActiveTemplateText());
     }
 
