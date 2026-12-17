@@ -756,6 +756,16 @@
               <input type="text" id="tplStartDate" placeholder="e.g. June 15" oninput="renderTemplatePreview()" />
             </div>
           </div>
+          <div class="grid-2" style="gap:10px;margin-bottom:8px;">
+            <div class="field" style="margin-bottom:0;">
+              <label>Missing Step (optional, fills {MissingItem})</label>
+              <input type="text" id="tplMissingItem" placeholder="e.g. SIRF &amp; MOU, or Official Transcripts" oninput="renderTemplatePreview()" />
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label>Orientation Date/Time (optional, fills {OrientationDateTime})</label>
+              <input type="text" id="tplOrientDate" placeholder="e.g. Tue May 12 at 5:00 PM PT" oninput="renderTemplatePreview()" />
+            </div>
+          </div>
           <div id="tplEmailBlock">
             <div class="field" style="margin-bottom:8px;">
               <label>Email Subject</label>
@@ -920,6 +930,8 @@
     const LIFECYCLE_STAGES = [
       { id: 'all', label: 'All Stages' },
       { id: '1', label: '1. Post-Pres & Setup' },
+      { id: 'ic', label: 'Incomplete Steps (Day 3-30)' },
+      { id: 'or', label: 'Orientations (CEP & BSN)' },
       { id: '2', label: '2. Pre-Start Wait' },
       { id: '3', label: '3. NRS-415 & Active CEP' },
       { id: '4', label: '4. 3-Mo Pre-Grad' },
@@ -1047,6 +1059,196 @@
           '- Enter card information and double check that the digits are the **LAST FOUR** from your card (sometimes your device will autofill the first four digits)',
           '',
           'Please let me know once this has been resubmitted. Thanks!'
+        ].join('\n')
+      },
+      {
+        stage: 'ic',
+        timing: 'Incomplete Steps (Day 3 after steps sent): Friendly friction-check on {MissingItem}',
+        channel: 'SMS + Short Email',
+        label: 'IC-1. Day 3 Check-In',
+        subject: 'GCU: Quick Check-In on Your {StartDate} Steps',
+        sms: 'Hi {Name}, Cole from GCU! Just checking in to see if you ran into any snags on {MissingItem} for your {StartDate} start. Text me here if anything looked weird or if you want the direct link!',
+        vm: '',
+        body: [
+          'Hi {Name},',
+          '',
+          'Just checking in to make sure you didn\'t run into any snags with **{MissingItem}** for your **{StartDate}** start!',
+          '',
+          'If anything in the portal looked confusing (or if you want to knock it out together in 5 minutes over the phone), just reply here or grab a quick slot: **[Calendly](https://www.calendly.com/gcucoleparker/)**',
+          '',
+          'Thanks,'
+        ].join('\n')
+      },
+      {
+        stage: 'ic',
+        timing: 'Incomplete Steps (Day 7): Offer 5-min phone walk-through to clear {MissingItem}',
+        channel: 'Call (v2v/15s VM) + SMS',
+        label: 'IC-2. Day 7 Walk-Through',
+        subject: '',
+        sms: 'Hi {Name}, Cole with GCU! Left you a quick voicemail. You are super close to locked in for {StartDate}, just {MissingItem} left. Want to knock it out together in 5 min? Grab a quick time here: https://www.calendly.com/gcucoleparker/',
+        vm: 'Hi {Name}, this is Cole Parker with Grand Canyon University checking in on your {StartDate} enrollment. You are super close, we just have {MissingItem} left. If you want to knock it out together in 5 minutes over the phone, call or text me back at 541-555-0199. Thanks!',
+        body: ''
+      },
+      {
+        stage: 'ic',
+        timing: 'Incomplete Steps (Day 14): Focused email with ONLY the 1 remaining item & direct link',
+        channel: 'Formatted Email + SMS',
+        label: 'IC-3. Day 14 (1 Item Left)',
+        subject: 'GCU: Just {MissingItem} Left for {StartDate}',
+        sms: 'Hi {Name}, Cole from GCU! I just sent a super short email with the direct link for {MissingItem} (the last piece for {StartDate}). Reply there or text me once it is in!',
+        vm: '',
+        body: [
+          'Hi {Name},',
+          '',
+          'You are almost completely set for **{StartDate}**! To keep things super simple, here is the only item still open on your checklist:',
+          '',
+          '# Remaining Step: {MissingItem}',
+          '- **Quick Links:** **[Student Portal](https://gcuportal.gcu.edu//)** | **[E Docs](https://portaledocs.gcu.edu/)** | **[Finance Hub](https://payment.gcu.edu/paymentform/index)** | **[GCU Application](https://apply.gcu.edu/Account/Login?molid=B649)** | **[FAFSA (001074)](https://studentaid.gov/h/apply-for-aid/fafsa)**',
+          '- **Transcripts:** Unofficials can be replied straight to this email (officials go from your school to **schooltranscripts@gcu.edu**).',
+          '',
+          'Reply once that is submitted (or book 5 minutes with me here and we will finish it live: **[Calendly](https://www.calendly.com/gcucoleparker/)**).',
+          '',
+          'Thanks,'
+        ].join('\n')
+      },
+      {
+        stage: 'ic',
+        timing: 'Incomplete Steps (Day 21 / T-14d Pre-Start): Friendly deadline urgency before seat closes',
+        channel: 'Call (v2v/15s VM) + Email + SMS',
+        label: 'IC-4. Day 21 Deadline Push',
+        subject: 'GCU: Registration Closing Soon for {StartDate}',
+        sms: 'Hi {Name}, Cole with GCU! Registration for {StartDate} is closing soon and {MissingItem} is the last item holding up your seat. Want to knock it out today or tomorrow? Grab 5 min here: https://www.calendly.com/gcucoleparker/',
+        vm: 'Hi {Name}, Cole Parker with GCU calling about your {StartDate} start. Registration is closing soon and {MissingItem} is the last piece holding up your seat. Call or text me at 541-555-0199 today or tomorrow so we do not miss your start date!',
+        body: [
+          'Hi {Name},',
+          '',
+          'Registration for **{StartDate}** is wrapping up soon, and **{MissingItem}** is the last step holding up your seat.',
+          '',
+          'If you want to stay on track for **{StartDate}**, let\'s knock this out in the next day or two! Reply with any questions or grab 5 minutes on my calendar right here: **[Calendly](https://www.calendly.com/gcucoleparker/)**',
+          '',
+          'Thanks,'
+        ].join('\n')
+      },
+      {
+        stage: 'ic',
+        timing: 'Incomplete Steps (Day 30+): Zero-pressure choice ("This start or next season?")',
+        channel: 'SMS + Email',
+        label: 'IC-5. Day 30 Close-Loop',
+        subject: 'GCU: Keep {StartDate} or Move to Next Start?',
+        sms: 'Hi {Name}, Cole from GCU checking in one last time on {StartDate}. Totally zero pressure: do you want to finish {MissingItem} for this start, or would you rather I move your target to the next start season? Either way is completely fine!',
+        vm: '',
+        body: [
+          'Hi {Name},',
+          '',
+          'Quick, zero-pressure check-in! I know nursing school and life get busy fast.',
+          '',
+          'Would you still like to finish **{MissingItem}** and jump into **{StartDate}**, or would it be better to move your target to our next start season instead?',
+          '',
+          'Just reply with a quick "this start" or "next start" so I know how to best support you!',
+          '',
+          'Thanks,'
+        ].join('\n')
+      },
+      {
+        stage: 'or',
+        timing: 'CEP New Orientation (Apr/May for June; Oct/Nov for Dec): Invite + Day-Of SMS Reminder',
+        channel: 'Email + SMS',
+        label: 'OR-1A. CEP Orient Invite',
+        subject: 'GCU Concurrent Enrollment Orientation ({StartDate} Season)',
+        sms: 'Hi {Name}, Cole from GCU! Your Concurrent Enrollment Orientation for the {StartDate} season is coming up on {OrientationDateTime}. I just emailed the join link and quick agenda (Halo walkthrough, NRS-415 tips, and Q&A). Can you make it?',
+        vm: 'Quick reminder text (Day-Of): Quick reminder from Cole at GCU: Concurrent Enrollment Orientation is today at {OrientationDateTime}! Check your email for the Zoom link, or text me here if you need me to drop it right into chat. See you soon!',
+        body: [
+          'Hi {Name},',
+          '',
+          'You are invited to our **GCU Concurrent Enrollment Orientation** ahead of the **{StartDate}** season!',
+          '',
+          '# Orientation Details:',
+          '- **Date & Time:** {OrientationDateTime}',
+          '- **Join Link:** Insert your Zoom link here',
+          '',
+          '# What We Will Cover (Quick & Practical):',
+          '- Walking through your **GCU Student Portal** and **Halo** classroom before Day 1 of **NRS-415**',
+          '- The **6-post participation rhythm**, midnight AZ time, and drop/refund rules',
+          '- Double-checking your **Finance Hub**, payment plan ($300/mo or $880), **SIRF**, and **{College} MOU** so there are zero registration surprises',
+          '- Live Q&A with me and fellow nursing students starting with you',
+          '',
+          'Reply to let me know if you can make it (or if you need the quick recap afterward)!',
+          '',
+          'See you there,'
+        ].join('\n')
+      },
+      {
+        stage: 'or',
+        timing: 'CEP New Orientation (Post-Event): Send same day to attendees & no-shows',
+        channel: 'Email + SMS',
+        label: 'OR-1B. CEP Orient Recap',
+        subject: 'GCU: Orientation Recap & Next Steps for {StartDate}',
+        sms: 'Hi {Name}, Cole from GCU! Just emailed a quick recap from our {StartDate} Concurrent Orientation (Halo tips, weekly rhythm, and portal form checklist). Text me if you have any questions before Day 1!',
+        vm: '',
+        body: [
+          'Hi {Name},',
+          '',
+          'Thanks for connecting around our **{StartDate}** Concurrent Orientation (and no worries if clinicals or work kept you from making it live)!',
+          '',
+          '# Quick Orientation Takeaways:',
+          '- **Halo & Class Access:** Your **NRS-415** class opens Monday morning inside **[GCU Student Portal](https://gcuportal.gcu.edu//)** under **My Courses**. Quick refresher: **[Halo Tutorial Playlist](https://www.youtube.com/watch?v=x3xN7EDjgmk&list=PLIP5_iaUyziWSVtqW24nLte2zvyzK6H98)**.',
+          '- **Weekly Rhythm:** Aim for 6 participation posts across 3 separate days (due midnight AZ time).',
+          '- **Double-Check Portal Forms:** Make sure your card in **[Finance Hub](https://payment.gcu.edu/paymentform/index)** and your **ATC / SIRF** in **[E Docs](https://portaledocs.gcu.edu/)** are all set before billing runs.',
+          '',
+          'Reply with any questions or grab 5 minutes here: **[Calendly](https://www.calendly.com/gcucoleparker/)**',
+          '',
+          'Excited for you to start!'
+        ].join('\n')
+      },
+      {
+        stage: 'or',
+        timing: 'Completer Orientation (Feb for Mar/Apr; Aug for Sep/Oct): Invite + Day-Of Reminder',
+        channel: 'Email + SMS',
+        label: 'OR-2A. BSN Orient Invite',
+        subject: 'GCU RN to BSN Completer Orientation ({StartDate} Season)',
+        sms: 'Hey {Name}, Cole from GCU! Our RN to BSN Completer Orientation for the {StartDate} season is on {OrientationDateTime}. I just emailed the link (we will cover FAFSA/Pell, tuition deferral, final BSN steps, and practicum Q&A). Planning to hop on?',
+        vm: 'Quick reminder text (Day-Of): Quick reminder from Cole at GCU: RN to BSN Completer Orientation is today at {OrientationDateTime}! Join link is in your inbox, or text me if you need me to resend it here. See you soon!',
+        body: [
+          'Hi {Name},',
+          '',
+          'Welcome back! You are invited to our **GCU RN to BSN Completer Orientation** ahead of the **{StartDate}** start season!',
+          '',
+          '# Orientation Details:',
+          '- **Date & Time:** {OrientationDateTime}',
+          '- **Join Link:** Insert your Zoom link here',
+          '',
+          '# What We Will Cover:',
+          '- Transitioning from Concurrent Enrollment to **full-time RN to BSN** (new BSN app, RN license upload, official transcripts, and **E Docs** updates)',
+          '- **Financial Aid & Employer Funding:** FAFSA (**001074**) Pell Grant proration, student loans (MPN & Entrance Counseling), and 45-day **Tuition Deferral**',
+          '- How your **Student Services Counselor (SSC)** and **Field Experience Counselor** support you through your final classes and **NRS-465 Practicum**',
+          '- Live Q&A so you hit Monday running smoothly',
+          '',
+          'Reply to let me know if you can join us!',
+          '',
+          'See you there,'
+        ].join('\n')
+      },
+      {
+        stage: 'or',
+        timing: 'Completer Orientation (Post-Event): Send same day to attendees & shift-work no-shows',
+        channel: 'Email + SMS',
+        label: 'OR-2B. BSN Orient Recap',
+        subject: 'GCU: Completer Orientation Recap for {StartDate}',
+        sms: 'Hi {Name}, Cole from GCU! Just emailed the quick recap from our {StartDate} BSN Completer Orientation (final docs checklist, SSC & practicum links). Text me if you need help with any last step!',
+        vm: '',
+        body: [
+          'Hi {Name},',
+          '',
+          'Great having you at our **{StartDate}** RN to BSN Completer Orientation (and if shift work kept you away, here is the quick recap so you don\'t miss a beat)!',
+          '',
+          '# Key Takeaways Before Your Monday Start:',
+          '- **Final Registration Checklist:** Make sure your **RN license**, **BSN Application**, **official transcripts** (**schooltranscripts@gcu.edu**), **FAFSA (001074)**, and **[E Docs](https://portaledocs.gcu.edu/)** (ATC + Tuition Deferral if applicable) are all submitted.',
+          '- **Your GCU Support Team:** Once you start, your **Student Services Counselor (SSC)** handles schedules/drops and your **Field Experience Counselor** reaches out early for your **NRS-465 Practicum** preceptor.',
+          '- **Practicum Resources:** **[Practicum FAQs](https://devrow-hosting.s3.us-east-2.amazonaws.com/ssc/conhcp/26CON0037-Updated+OFE+Resources_FAQ.pdf)** | **[Preceptor Step by Step Guide](https://devrow-hosting.s3.us-east-2.amazonaws.com/ssc/conhcp/26CON0037_OFE+Resources_GUIDE.pdf)**',
+          '',
+          'Reply if you need help knocking out any final step or grab 5 minutes here: **[Calendly](https://www.calendly.com/gcucoleparker/)**',
+          '',
+          'Let\'s get that BSN finished!'
         ].join('\n')
       },
       {
@@ -2618,7 +2820,11 @@
       const startDt = (document.getElementById('tplStartDate') ? document.getElementById('tplStartDate').value.trim() : '');
       if (fname) out = out.replace(/\{Name\}/g, fname);
       if (college) out = out.replace(/\{College\}/g, college);
+      const missingIt = (document.getElementById('tplMissingItem') ? document.getElementById('tplMissingItem').value.trim() : '');
+      const orientDt = (document.getElementById('tplOrientDate') ? document.getElementById('tplOrientDate').value.trim() : '');
       if (startDt) out = out.replace(/\{StartDate\}/g, startDt);
+      if (missingIt) out = out.replace(/\{MissingItem\}/g, missingIt);
+      if (orientDt) out = out.replace(/\{OrientationDateTime\}/g, orientDt);
       return out;
     }
 
